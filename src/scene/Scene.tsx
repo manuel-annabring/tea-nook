@@ -8,6 +8,7 @@ import { Nook } from '../nook/Nook.tsx'
 import { ReadySignal } from '../ui/ReadySignal.tsx'
 import { CameraDirector } from './CameraDirector.tsx'
 import { Lights } from './Lights.tsx'
+import { qualitySettings } from './quality.ts'
 import { getShadowMode } from './shadowMode.ts'
 import { TimeOfDay } from './TimeOfDay.tsx'
 
@@ -22,6 +23,7 @@ const TONE_MAPPINGS = { neutral: NeutralToneMapping, aces: ACESFilmicToneMapping
 const glProps = { toneMapping: TONE_MAPPINGS[TONE.mapping], toneMappingExposure: TONE.exposure }
 // three r186 removed PCFSoftShadowMap: PCFShadowMap is the soft one (hardware PCF plus a blur radius on the light).
 const shadows = getShadowMode() === 'off' ? false : { type: PCFShadowMap }
+const dpr: [number, number] = [1, qualitySettings.dprMax]
 // Contract names of the steam markers; the probe derives its plane heights from them.
 const STEAM_MARKERS = { tea: 'Steam_Tea', kettle: 'Steam_Kettle' } as const
 
@@ -33,7 +35,7 @@ export default function Scene() {
           <DevPanel />
         </Suspense>
       ) : null}
-      <Canvas dpr={[1, 2]} shadows={shadows} gl={glProps} camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}>
+      <Canvas dpr={dpr} shadows={shadows} gl={glProps} camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}>
         <color attach="background" args={[BACKGROUND_COLOR]} />
         <Lights />
         <TimeOfDay />

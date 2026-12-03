@@ -10,6 +10,10 @@ import { TEA_BAG_NAMES } from '../nook/contract.ts'
 import type { SteamUniforms } from '../nook/steamMaterial.ts'
 import { getRoomAoIntensity, setRoomAoIntensity } from '../nook/roomAo.ts'
 import { ambientDebug } from '../audio/ambientAudio.ts'
+import { resolveTap, tapTargets, type TapHit } from '../input/tapTargets.ts'
+import type { ScreenRect } from '../lib/touchTargets.ts'
+import { quality } from '../scene/quality.ts'
+import { getShadowMode } from '../scene/shadowMode.ts'
 import type { AmbientDebug } from '../audio/ambientPlayer.ts'
 import { useStore } from '../store/useStore.ts'
 import { cameraLive } from '../scene/cameraLive.ts'
@@ -146,6 +150,12 @@ interface NookHooks {
   useStore: typeof useStore
   /** Live state of the ambient loop: context state and time, gain, load and loop values (context null before the first activation). */
   audio: () => AmbientDebug | null
+  /** The quality tier and what it drives, read back from the renderer and the scene. */
+  quality: () => { quality: string; pixelRatio: number; dustCount: number; shadowMode: string; shadowAutoUpdate: boolean | null }
+  /** What a finger tap at a client position would act on (the tap is not carried out). */
+  tapAt: (x: number, y: number) => TapHit | null
+  /** Screen rectangles (client pixels) of the tappable props at the current camera, without the touch enlargement. */
+  tapTargets: () => { name: string; rect: ScreenRect }[]
 }
 
 /** Colours are sRGB hex with #, angles in degrees. */
@@ -286,6 +296,26 @@ function createHooks(rigRef: { current: Rig }): NookHooks {
   return {
     useStore,
     audio: ambientDebug,
+    quality() {
+      const { gl, scene } = rigRef.current
+      const sun = scene.getObjectByName(LIGHT_NAMES.sun) as DirectionalLight | undefined
+      const motes = scene.getObjectByName('DustMesh') as Points | undefined
+      return {
+        quality,
+        pixelRatio: gl.getPixelRatio(),
+        dustCount: motes?.geometry.getAttribute('position').count ?? 0,
+        shadowMode: getShadowMode(),
+        shadowAutoUpdate: sun?.shadow.autoUpdate ?? null,
+      }
+    },
+    tapAt(x, y) {
+      const { scene, camera, gl } = rigRef.current
+      return resolveTap(scene, camera, gl.domElement, x, y)
+    },
+    tapTargets() {
+      const { scene, camera, gl } = rigRef.current
+      return tapTargets(scene, camera, gl.domElement)
+    },
     step(frames = 1, dt = 1 / 60) {
       const state = rigRef.current.get()
       cameraLive.stepping = true
@@ -632,9 +662,11 @@ function createHooks(rigRef: { current: Rig }): NookHooks {
       const aperture = { x: u.uWindowX.value, y: u.uCentre.value.x, z: u.uCentre.value.y, halfHeight: u.uHalf.value.x, halfWidth: u.uHalf.value.y }
       const shape = { ...RAYS, softness: DUST.beamSoftness }
       const box = { min: u.uBoxMin.value, size: u.uBoxSize.value }
-      const motes = createDustMotes(DUST)
+      // As many motes as the quality tier draws.
+      const count = mesh.geometry.getAttribute('position').count
+      const motes = createDustMotes({ ...DUST, count })
       const p = new Vector3()
-      return Array.from({ length: DUST.count }, (_, i) => {
+      return Array.from({ length: count }, (_, i) => {
         dustPositionInto(p, motes, i, u.uTime.value, box, u.uWobble.value)
         const beam = dustBeamWeight(p, aperture, u.uDirection.value, ROOM_SURFACES, shape) * u.uBeam.value
         return { ...this.projectPoint(p.x, p.y, p.z), height: p.y, beam }
@@ -667,7 +699,7 @@ function createHooks(rigRef: { current: Rig }): NookHooks {
 /**
  * Dev-only verification hooks (loaded lazily under import.meta.env.DEV, absent from production):
  * `?cam=<preset>`, `window.__nook`, and `data-nook-ready` on the document element. (`?time=evening` is read by the
- * store, `?shadow=` by `getShadowMode`.)
+ * store, `?shadow=` by `getShadowMode`, `?quality=low|high` by `scene/quality.ts`.)
  */
 export default function DevHooks() {
   const scene = useThree((s) => s.scene)

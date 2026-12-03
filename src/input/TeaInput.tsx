@@ -7,6 +7,7 @@ import { TEA_BAG_NAMES } from '../nook/contract.ts'
 import { TEA_BAG_HIT_PREFIX } from '../nook/teaSelection.ts'
 import { useStore } from '../store/useStore.ts'
 import { CLICK_MAX_DRAG_PX } from './clickThreshold.ts'
+import { clickCameFromTouch } from './useTouchTaps.ts'
 
 const MODEL_URL = assetUrl('models/nook.glb')
 
@@ -14,6 +15,7 @@ const MODEL_URL = assetUrl('models/nook.glb')
  * One invisible, slightly larger box per tea bag (`TeaBagHit_i`), because a bag is only 10 to 17 px wide at the hero
  * view. `visible={false}` keeps it out of the render and shadow passes (no draw call) while the raycaster still tests
  * it. Size and rest position come from the bag nodes of the (cached) GLB; `tickTeaSelection` moves the box with the bag.
+ * The boxes take mouse clicks; a finger gets wider areas around them (`useTouchTaps`).
  */
 export function TeaBagHits() {
   const { nodes } = useGLTF(MODEL_URL) as unknown as { nodes: Record<string, Mesh> }
@@ -48,7 +50,7 @@ export function TeaBagHits() {
           userData={{ hitProxy: true }}
           onClick={(e) => {
             e.stopPropagation()
-            if (e.delta > CLICK_MAX_DRAG_PX) return
+            if (clickCameFromTouch() || e.delta > CLICK_MAX_DRAG_PX) return
             useStore.getState().setTea(i)
           }}
         >

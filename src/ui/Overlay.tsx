@@ -2,6 +2,7 @@ import { useProgress } from '@react-three/drei'
 import { useEffect, useState } from 'react'
 import { connectAmbientAudio } from '../audio/ambientAudio.ts'
 import { LOADER_FADE_MS, TEAS } from '../config/look.ts'
+import { useCoarsePointer } from '../input/useCoarsePointer.ts'
 import { useStore } from '../store/useStore.ts'
 
 function Loader() {
@@ -45,10 +46,11 @@ function Hint() {
   const teaIndex = useStore((s) => s.teaIndex)
   const [first] = useState(teaIndex)
   const [used, setUsed] = useState(false)
+  const coarse = useCoarsePointer()
   if (!used && teaIndex !== first) setUsed(true)
   return (
     <p className="pill hint" data-gone={used}>
-      Drag to orbit · Click the mug to change tea
+      {`Drag to orbit · ${coarse ? 'Tap' : 'Click'} the mug to change tea`}
     </p>
   )
 }

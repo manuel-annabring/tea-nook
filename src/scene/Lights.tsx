@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { DirectionalLight, PointLight } from 'three'
 import { LIGHT_PRESETS, SHADOW } from '../config/look.ts'
 import { fitSunShadow, LIGHT_NAMES, measureShadowBounds } from './lightRig.ts'
@@ -14,7 +14,7 @@ const mode = getShadowMode()
  * after this component) overwrites them every frame with the blend of the two presets. The sun shines from the window
  * side (-X) at the world origin. Its shadow camera is fitted to the diorama's bounding box by `fitSunShadow` once the
  * model is in the scene (and again whenever the sun moves, see `applyTimeToScene`). Static mode renders the shadow map
- * after each fit only, because nothing that casts a shadow moves. The lamp light casts no shadow (a point light shadow
+ * after each fit only (and after a restored context), because nothing that casts a shadow moves. The lamp light casts no shadow (a point light shadow
  * costs six more passes) and is always in the scene, with intensity 0 in the morning, so no shader is ever recompiled
  * for it; it is placed on the `Lamp_Light` marker as soon as the model is there.
  */
@@ -22,8 +22,19 @@ export function Lights() {
   const sun = useRef<DirectionalLight>(null)
   const lamp = useRef<PointLight>(null)
   const scene = useThree((s) => s.scene)
+  const canvas = useThree((s) => s.gl.domElement)
   const fitted = useRef(false)
   const mountedFrames = useRef(0)
+
+  // A lost and restored WebGL context (phones do this to background tabs) comes back with an empty shadow map, which a
+  // frozen (`static`) shadow would never draw again on its own.
+  useEffect(() => {
+    const redrawShadow = () => {
+      if (sun.current) sun.current.shadow.needsUpdate = true
+    }
+    canvas.addEventListener('webglcontextrestored', redrawShadow)
+    return () => canvas.removeEventListener('webglcontextrestored', redrawShadow)
+  }, [canvas])
 
   useFrame(() => {
     const light = sun.current

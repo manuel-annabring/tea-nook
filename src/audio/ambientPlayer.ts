@@ -5,7 +5,8 @@
  * follow asynchronously.
  *
  * Graph: looping buffer source -> gain (fades) -> speakers. "Off" and "hidden tab" suspend the context, which also
- * freezes the loop position.
+ * freezes the loop position. If the browser stops the context behind our back and it stays stopped, the player switches
+ * itself off (`onStall`), so the button never reads "on" over silence.
  */
 
 export interface AmbientSettings {
@@ -19,6 +20,8 @@ export interface AmbientSettings {
   fadeOut: number
   /** Extra wait after the fade out before the context is suspended, seconds. */
   suspendMargin: number
+  /** How long a wanted sound on a visible page may find the context not running before it counts as stalled, seconds. */
+  stallAfter: number
 }
 
 export interface AmbientDeps {
@@ -27,6 +30,11 @@ export interface AmbientDeps {
   isHidden: () => boolean
   /** Sound could not be started (no context, resume refused, fetch or decode failed). The player has switched off. */
   onFail: (error: unknown) => void
+  /**
+   * The sound should play but the context stopped and did not come back (iOS after a phone call or a screen lock). The
+   * player has switched off; the next activation, a fresh user gesture, can resume it.
+   */
+  onStall: () => void
 }
 
 export interface AmbientDebug {
@@ -63,6 +71,7 @@ export function createAmbientPlayer(deps: AmbientDeps, settings: AmbientSettings
   let loading = false
   let disposed = false
   let suspendTimer: ReturnType<typeof setTimeout> | undefined
+  let stallTimer: ReturnType<typeof setTimeout> | undefined
   const abort = new AbortController()
 
   function ramp({ context, gain }: Graph, to: number, seconds: number, from: number = gain.gain.value) {
@@ -77,7 +86,23 @@ export function createAmbientPlayer(deps: AmbientDeps, settings: AmbientSettings
     const gain = context.createGain()
     gain.gain.value = 0
     gain.connect(context.destination)
+    context.onstatechange = watch
     return { context, gain }
+  }
+
+  function silentThoughWanted(): boolean {
+    return !disposed && wanted && graph !== null && !deps.isHidden() && graph.context.state !== 'running'
+  }
+
+  /** Starts the stall clock whenever the sound should be audible and is not; a context that recovers in time is left alone. */
+  function watch() {
+    clearTimeout(stallTimer)
+    if (!silentThoughWanted()) return
+    stallTimer = setTimeout(() => {
+      if (!silentThoughWanted()) return
+      setWanted(false)
+      deps.onStall()
+    }, settings.stallAfter * 1000)
   }
 
   function fail(error: unknown) {
@@ -122,6 +147,7 @@ export function createAmbientPlayer(deps: AmbientDeps, settings: AmbientSettings
     if (disposed) return
     wanted = next
     clearTimeout(suspendTimer)
+    clearTimeout(stallTimer)
     if (!next) {
       const current = graph
       if (!current) return
@@ -136,6 +162,7 @@ export function createAmbientPlayer(deps: AmbientDeps, settings: AmbientSettings
       return
     }
     resume(graph)
+    watch()
     if (source) ramp(graph, settings.level, settings.fadeIn)
     else if (!loading) void load(graph)
   }
@@ -151,12 +178,14 @@ export function createAmbientPlayer(deps: AmbientDeps, settings: AmbientSettings
       } else if (wanted) {
         if (source) ramp(graph, settings.level, settings.fadeIn, 0)
         resume(graph)
+        watch()
       }
     },
     dispose() {
       if (disposed) return
       disposed = true
       clearTimeout(suspendTimer)
+      clearTimeout(stallTimer)
       abort.abort()
       source?.stop()
       source?.disconnect()

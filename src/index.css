@@ -43,10 +43,30 @@ body,
   margin: 0;
 }
 
+/* Phones: the app fills the part of the screen that is really visible, also while the browser bars move. */
+#root {
+  height: 100dvh;
+}
+
+/*
+ * The page is one full-screen scene: it never scrolls, bounces or zooms itself. A drag and a pinch belong to the orbit
+ * camera (`touch-action`; the gesture events of iOS Safari are stopped too, in `src/input/preventPageZoom.ts`), and a
+ * long press selects nothing.
+ */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
 body {
   background: var(--nook-bg);
-  overflow: hidden;
   font-family: var(--ui-font);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Overlay: never blocks the canvas; only buttons opt in with pointer-events: auto. */
@@ -65,8 +85,8 @@ body {
 /* The title sits on the same pill as the hint, so it reads over any part of the scene. As high as the first switch. */
 .title {
   position: absolute;
-  top: 18px;
-  left: 24px;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  left: calc(24px + env(safe-area-inset-left, 0px));
   margin: 0;
   padding: 4px 16px;
   border-radius: 999px;
@@ -92,8 +112,8 @@ body {
 /* The switches stack top-right, equally wide: time of day, sound under it. */
 .toggles {
   position: absolute;
-  top: 18px;
-  right: 24px;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: calc(24px + env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -115,8 +135,25 @@ body {
   cursor: pointer;
 }
 
-.toggle:hover {
-  border-color: color-mix(in srgb, var(--ui-text) 60%, transparent);
+/* Only where something can hover: after a tap the highlight would stick. */
+@media (hover: hover) {
+  .toggle:hover {
+    border-color: color-mix(in srgb, var(--ui-text) 60%, transparent);
+  }
+}
+
+/* A finger gets a switch 44 px high: the pill looks the same, an invisible rim around it takes the tap too. */
+@media (pointer: coarse) {
+  .toggle {
+    position: relative;
+    left: 0; /* the `.pill` centring would apply to a positioned switch */
+  }
+
+  .toggle::before {
+    content: '';
+    position: absolute;
+    inset: -6px -1px;
+  }
 }
 
 .toggle:focus-visible {
@@ -150,7 +187,7 @@ body {
 }
 
 .hint {
-  bottom: 22px;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   font-size: 14px;
   transition: opacity 0.6s ease;
 }
@@ -160,7 +197,7 @@ body {
 }
 
 .tea-name {
-  bottom: 68px;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   font-size: 20px;
   font-weight: 600;
   opacity: 0;

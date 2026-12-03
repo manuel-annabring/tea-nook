@@ -18,6 +18,16 @@ async function loadLoop(signal: AbortSignal): Promise<ArrayBuffer> {
 }
 
 /**
+ * iOS 16.4 and later: Web Audio counts as background sound by default and the ringer switch silences it. The sound here
+ * only starts when the visitor switches it on, so it is declared as playback. Elsewhere the property does not exist.
+ */
+function createAudibleContext(): AudioContext {
+  const { audioSession } = navigator as Navigator & { audioSession?: { type: string } }
+  if (audioSession) audioSession.type = 'playback'
+  return new AudioContext()
+}
+
+/**
  * Connects the ambient loop to `muted` in the store and returns the disconnect function. The store calls its listeners
  * synchronously inside `set`, so an unmute from a click handler still runs inside the user gesture.
  */
@@ -26,13 +36,14 @@ export function connectAmbientAudio(): () => void {
   useStore.getState().setMuted(true)
   const player = createAmbientPlayer(
     {
-      createContext: () => new AudioContext(),
+      createContext: createAudibleContext,
       loadData: loadLoop,
       isHidden: () => document.visibilityState === 'hidden',
       onFail: (error) => {
         console.warn('Ambient sound could not be started', error)
         useStore.getState().setMuted(true)
       },
+      onStall: () => useStore.getState().setMuted(true),
     },
     AMBIENT_AUDIO,
   )

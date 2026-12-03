@@ -37,8 +37,8 @@ export interface DustUniforms extends SurfaceUniforms {
 export type DustMaterial = ShaderMaterial & { uniforms: DustUniforms }
 
 /** One point per mote; `position` holds the start position as shares of the box (the vertex shader places the mote). */
-export function createDustGeometry(): BufferGeometry {
-  const motes = createDustMotes(DUST)
+export function createDustGeometry(count: number): BufferGeometry {
+  const motes = createDustMotes({ ...DUST, count })
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(motes.base, 3))
   geometry.setAttribute('aVelocity', new BufferAttribute(motes.velocity, 3))

@@ -21,7 +21,7 @@ function isTransparent(mesh: Mesh): boolean {
  * instead of r3f's `onPointerOver/Out`: r3f keys its hover records by the event object and the triangle index, so
  * hits on different meshes of the one model group could collide and swallow the `over` event (the cursor then only
  * appeared after a click, phase 3 fix, D-136). The steam (raycast disabled) and transparent glass are skipped, like
- * `__nook.pick`. Resets the cursor when the pointer leaves and on unmount.
+ * `__nook.pick`. Resets the cursor when the pointer leaves and on unmount. Touch is ignored.
  */
 export function useTeaHoverCursor(): void {
   const element = useThree((s) => s.gl.domElement)
@@ -50,6 +50,8 @@ export function useTeaHoverCursor(): void {
       element.style.cursor = over ? 'pointer' : ''
     }
     const onMove = (e: PointerEvent) => {
+      // A finger has no cursor, and a state set by a touch would stick after it lifts.
+      if (e.pointerType === 'touch') return
       clientX = e.clientX
       clientY = e.clientY
       if (!pending) {

@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import type { BeamWindow } from '../lib/beam.ts'
 import type { DustBox } from '../lib/dust.ts'
+import { qualitySettings } from '../scene/quality.ts'
 import { timeLive } from '../scene/timeOfDayLive.ts'
 import { createDustGeometry, createDustMaterial, createDustState, tickDust } from './dustMaterial.ts'
 
@@ -29,7 +30,7 @@ const RENDER_ORDER = -1
  */
 export function Dust({ box, window }: DustProps) {
   const material = useMemo(() => createDustMaterial(), [])
-  const geometry = useMemo(() => createDustGeometry(), [])
+  const geometry = useMemo(() => createDustGeometry(qualitySettings.dustCount), [])
   const state = useRef(createDustState())
 
   useEffect(() => () => material.dispose(), [material])

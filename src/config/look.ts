@@ -248,12 +248,12 @@ export const RAYS = {
 } as const
 
 /**
- * The dust motes (slice 4.4): `count` soft round points drifting inside the box between `Dust_Min` and `Dust_Max`,
- * bright inside the window beam (`dustStrength` per time of day, colour of the sun) and faint outside it. Lengths are in
- * meters; the beam uses the fades of `RAYS` along its length and towards the surfaces.
+ * The dust motes (slice 4.4): soft round points drifting inside the box between `Dust_Min` and `Dust_Max` (how many:
+ * `dustCount` of the quality tier, `QUALITY` below), bright inside the window beam (`dustStrength` per time of day,
+ * colour of the sun) and faint outside it. Lengths are in meters; the beam uses the fades of `RAYS` along its length and
+ * towards the surfaces.
  */
 export const DUST = {
-  count: 260,
   seed: 29,
   /** Mean diameter, and the share by which single motes differ from it. */
   size: 0.0052,
@@ -316,9 +316,8 @@ export const AO = {
 } as const
 
 /**
- * The one live shadow of the sun (slice 2.5, decision in DECISIONS.md and SPEC section 10). `mode`: `off` = baked AO
- * only, `live` = shadow map rendered every frame, `static` = rendered once (nothing that casts moves). In dev
- * `?shadow=off|live|static` overrides it for measuring. The shadow camera is orthographic, sits at the sun position
+ * The one shadow of the sun (slice 2.5, decision in DECISIONS.md and SPEC section 10). Whether its map is rendered every
+ * frame is part of the quality tier (`QUALITY` below). The shadow camera is orthographic, sits at the sun position
  * and looks at the world origin. Its volume is not stored here: `fitShadowFrustum` (`src/lib/shadowFit.ts`) computes
  * it from the bounding box of the casters and receivers (`Room`, `Mug`, `Kettle`) whenever the sun position changes,
  * so the sun direction can move (dev panel, evening preset) without refitting by hand. `margin` (meters) is added on
@@ -326,7 +325,6 @@ export const AO = {
  * width divided by 1024, about 1.2 to 1.6 mm for the morning sun.
  */
 export const SHADOW = {
-  mode: 'live',
   mapSize: 1024,
   /** Softness of the PCF edge, in shadow-map texels. */
   radius: 3,
@@ -339,6 +337,45 @@ export const SHADOW = {
    * They always receive, so the box rim and the window mullion can shade them.
    */
   teaBagsCast: false,
+} as const
+
+/**
+ * `off` = baked AO only, `live` = shadow map rendered every frame, `static` = rendered only when the sun moves (nothing
+ * that casts a shadow moves, so the picture is the same).
+ */
+export type ShadowMode = 'off' | 'live' | 'static'
+
+/** Everything the quality flag drives (slice 5.3). Nothing else in the app depends on the tier. */
+export interface QualityTier {
+  /** Cap of the canvas pixel ratio: the renderer uses the device pixel ratio, but at least 1 and at most this. */
+  dprMax: number
+  /** Number of dust motes (the low tier shows the first ones of the high tier). */
+  dustCount: number
+  /** The sun shadow. In dev `?shadow=off|live|static` overrides it for measuring. */
+  shadow: ShadowMode
+}
+
+/**
+ * The two quality tiers. Which one runs is decided once on load (`src/scene/quality.ts`): `low` when the primary pointer
+ * is coarse (phones, tablets), else `high`. In dev `?quality=low|high` overrides it.
+ */
+export const QUALITY = {
+  high: { dprMax: 2, dustCount: 260, shadow: 'live' },
+  low: { dprMax: 1.5, dustCount: 130, shadow: 'static' },
+} as const satisfies Record<string, QualityTier>
+
+export type QualityName = keyof typeof QUALITY
+
+/**
+ * Touch input (slice 5.3). A finger that moved more than `tapMaxDragPx` CSS pixels from where it landed is a drag, not a
+ * tap (mouse: `CLICK_MAX_DRAG_PX`). A tap that misses the mug and the tea bags still counts for the nearest of them if it
+ * lands inside that prop's hit area: its screen rectangle grown by `hitPaddingPx` on every side and to at least
+ * `minHitPx` in width and height.
+ */
+export const TOUCH = {
+  tapMaxDragPx: 10,
+  hitPaddingPx: 12,
+  minHitPx: 44,
 } as const
 
 /**
@@ -435,7 +472,9 @@ export const TEA_SELECT = {
  * Ambient kitchen and kettle loop (slice 5.1). `file` is under `public/`. `loopStart` and `loopEnd` (seconds) cut the
  * loop out of the padded MP3 (D-183, `tools/audio/mix_loop.py`). `level` is the gain while on (1 = as mixed, about
  * -30 LUFS), the fades are linear and in seconds (`fadeOut` plus rounding must stay under the 0.3 s of the SPEC
- * criterion), and `suspendMargin` is the wait after the fade out before the audio context is suspended.
+ * criterion), and `suspendMargin` is the wait after the fade out before the audio context is suspended. `stallAfter` is
+ * how long (seconds) a sound that should play on a visible page may find its context not running (an iOS interruption)
+ * before the button goes back to off, so one tap starts it again.
  */
 export const AMBIENT_AUDIO = {
   file: 'audio/kitchen-loop.mp3',
@@ -445,4 +484,5 @@ export const AMBIENT_AUDIO = {
   fadeIn: 0.8,
   fadeOut: 0.2,
   suspendMargin: 0.1,
+  stallAfter: 1.5,
 } as const

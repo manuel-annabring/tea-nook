@@ -19,6 +19,7 @@ function fakeContext() {
   const source = { buffer: null as unknown, loop: false, loopStart: 0, loopEnd: 0, connect: () => undefined, disconnect: () => undefined, start: vi.fn(), stop: vi.fn() }
   const context = {
     state: 'suspended',
+    onstatechange: null as null | (() => void),
     currentTime: 0,
     destination: {},
     createGain: () => ({ gain: param, connect: () => undefined, disconnect: () => undefined }),
@@ -43,8 +44,9 @@ function setup(loadData = () => Promise.resolve(new ArrayBuffer(8))) {
   const createContext = vi.fn(() => fake.context as unknown as AudioContext)
   const load = vi.fn(loadData)
   const onFail = vi.fn()
-  const player = createAmbientPlayer({ createContext, loadData: load, isHidden: () => env.hidden, onFail }, AMBIENT_AUDIO)
-  return { ...fake, env, createContext, load, onFail, player }
+  const onStall = vi.fn()
+  const player = createAmbientPlayer({ createContext, loadData: load, isHidden: () => env.hidden, onFail, onStall }, AMBIENT_AUDIO)
+  return { ...fake, env, createContext, load, onFail, onStall, player }
 }
 
 const settle = () => vi.advanceTimersByTimeAsync(0)
@@ -170,6 +172,62 @@ describe('ambient player', () => {
     missing.player.setWanted(true)
     expect(missing.onFail).toHaveBeenCalledTimes(1)
     expect(missing.load).not.toHaveBeenCalled()
+  })
+
+  it('switches off when the context is taken away and stays away, and one activation brings it back', async () => {
+    const t = setup()
+    t.player.setWanted(true)
+    await settle()
+    t.context.state = 'interrupted'
+    t.context.onstatechange?.()
+    await vi.advanceTimersByTimeAsync(AMBIENT_AUDIO.stallAfter * 1000 - 1)
+    expect(t.onStall).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(t.onStall).toHaveBeenCalledTimes(1)
+    expect(t.player.debug().wanted).toBe(false)
+    t.player.setWanted(true)
+    expect(t.context.state).toBe('running')
+    expect(t.param.value).toBe(AMBIENT_AUDIO.level)
+    expect(t.onFail).not.toHaveBeenCalled()
+  })
+
+  it('leaves a context alone that recovers in time, or that stopped because the page is hidden or the sound is off', async () => {
+    const t = setup()
+    t.player.setWanted(true)
+    await settle()
+    t.context.state = 'interrupted'
+    t.context.onstatechange?.()
+    t.context.state = 'running'
+    t.context.onstatechange?.()
+    await afterFade()
+    await afterFade()
+    t.env.hidden = true
+    t.player.syncVisibility()
+    t.context.onstatechange?.()
+    await afterFade()
+    await afterFade()
+    t.env.hidden = false
+    t.player.syncVisibility()
+    t.player.setWanted(false)
+    await afterFade()
+    t.context.onstatechange?.()
+    await afterFade()
+    await afterFade()
+    expect(t.onStall).not.toHaveBeenCalled()
+  })
+
+  it('notices a resume that does nothing when the page comes back', async () => {
+    const t = setup()
+    t.player.setWanted(true)
+    await settle()
+    t.env.hidden = true
+    t.player.syncVisibility()
+    t.context.resume.mockImplementationOnce(() => new Promise<void>(() => undefined))
+    t.env.hidden = false
+    t.player.syncVisibility()
+    await afterFade()
+    await afterFade()
+    expect(t.onStall).toHaveBeenCalledTimes(1)
   })
 
   it('dispose stops and closes, and a late load does nothing', async () => {

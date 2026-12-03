@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
-import { DUST, LIGHT_PRESETS, RAYS } from '../config/look.ts'
+import { DUST, LIGHT_PRESETS, QUALITY, RAYS } from '../config/look.ts'
 import { apertureInto, beamDirectionInto, createBeamWindow, isInBeam, type BeamWindow } from './beam.ts'
 import { boxFade, createDustMotes, dustBeamWeight, dustBoxFrom, dustPositionInto, type DustBeamShape } from './dust.ts'
 import { ROOM_SURFACES, WINDOW_FRAME } from './roomSurfaces.ts'
@@ -12,6 +12,9 @@ const MARKER_MAX = { x: 0.3, y: 0.3, z: -0.15 }
 const WINDOW: BeamWindow = { x: -0.31, y: 0.23, z: 0, halfHeight: 0.15, halfWidth: 0.18 }
 const BOX = dustBoxFrom(MARKER_MIN, MARKER_MAX)
 const SHAPE: DustBeamShape = { ...RAYS, softness: DUST.beamSoftness }
+/** The motes of the high tier; the low tier draws the first ones of them. */
+const COUNT = QUALITY.high.dustCount
+const MOTION = { ...DUST, count: COUNT }
 
 const PRESETS = [
   ['morning', compileTimePreset(LIGHT_PRESETS.morning)],
@@ -28,13 +31,13 @@ describe('dust box', () => {
 })
 
 describe('dust positions', () => {
-  const motes = createDustMotes(DUST)
+  const motes = createDustMotes(MOTION)
 
   it('keep every mote inside the box over 60 s of simulated time', () => {
     const p = new Vector3()
     const worst = { low: Infinity, high: Infinity }
     for (let frame = 0; frame <= 60 * 60; frame += 1) {
-      for (let i = 0; i < DUST.count; i += 1) {
+      for (let i = 0; i < COUNT; i += 1) {
         dustPositionInto(p, motes, i, frame / 60, BOX, DUST.wobble)
         for (const axis of ['x', 'y', 'z'] as const) {
           worst.low = Math.min(worst.low, p[axis] - BOX.min[axis])
@@ -51,8 +54,14 @@ describe('dust positions', () => {
     const a = dustPositionInto(new Vector3(), motes, 3, 0, BOX, DUST.wobble)
     const b = dustPositionInto(new Vector3(), motes, 3, 5, BOX, DUST.wobble)
     expect(a.distanceTo(b)).toBeGreaterThan(0.001)
-    expect(createDustMotes(DUST)).toEqual(motes)
-    expect(motes.base.length).toBe(DUST.count * 3)
+    expect(createDustMotes(MOTION)).toEqual(motes)
+    expect(motes.base.length).toBe(COUNT * 3)
+  })
+
+  it('of the low tier are the first motes of the high tier', () => {
+    const few = createDustMotes({ ...DUST, count: QUALITY.low.dustCount })
+    expect(few.base).toEqual(motes.base.slice(0, QUALITY.low.dustCount * 3))
+    expect(few.look).toEqual(motes.look.slice(0, QUALITY.low.dustCount * 2))
   })
 
   it('fade out on the faces of the box, where a mote wraps around', () => {
@@ -84,16 +93,16 @@ describe('dust in the beam', () => {
   it.each(PRESETS)('%s: a share of the motes is in the beam, the rest is not', (_, preset) => {
     const d = beamDirectionInto(new Vector3(), preset.sunPosition)
     const aperture = apertureInto(createBeamWindow(), WINDOW, d, WINDOW_FRAME)
-    const motes = createDustMotes(DUST)
+    const motes = createDustMotes(MOTION)
     const p = new Vector3()
     let inside = 0
     let outside = 0
-    for (let i = 0; i < DUST.count; i += 1) {
+    for (let i = 0; i < COUNT; i += 1) {
       const weight = dustBeamWeight(dustPositionInto(p, motes, i, 0, BOX, DUST.wobble), aperture, d, ROOM_SURFACES, SHAPE)
       if (weight > 0.5) inside += 1
       if (weight < 0.05) outside += 1
     }
-    expect(inside).toBeGreaterThan(DUST.count * 0.1)
-    expect(outside).toBeGreaterThan(DUST.count * 0.1)
+    expect(inside).toBeGreaterThan(COUNT * 0.1)
+    expect(outside).toBeGreaterThan(COUNT * 0.1)
   })
 })

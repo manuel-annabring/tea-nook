@@ -6,6 +6,7 @@ import type { BeamWindow } from '../lib/beam.ts'
 import { TeaBagHits } from '../input/TeaInput.tsx'
 import { useTeaHoverCursor } from '../input/useHoverCursor.ts'
 import { useMugHandlers } from '../input/useMugHandlers.ts'
+import { useTouchTaps } from '../input/useTouchTaps.ts'
 import { timeLive } from '../scene/timeOfDayLive.ts'
 import { assertContract } from './contract.ts'
 import { Model } from './NookModel.generated.tsx'
@@ -25,7 +26,7 @@ import { applyNookTime, createNookTimeRig, resetNookTimeRig, type NookTimeRig } 
 /**
  * The diorama: the generated model plus behaviour. On mount it checks the model contract (dev only, throws with the
  * missing names), applies the palette and the baked AO texture, and
- * attaches the two steams to the `Steam_Tea` and `Steam_Kettle` markers, adds the light rays of the window and the dust motes, and handles the tea selection (click on the mug
+ * attaches the two steams to the `Steam_Tea` and `Steam_Kettle` markers, adds the light rays of the window and the dust motes, and handles the tea selection (click or tap on the mug
  * or a bag; the lifted bag and the tea surface colour follow the store's `teaIndex`). The sky card, the glow of the
  * lamp shade and a little self-light on the tea colours follow the time of day (`timeLive`).
  */
@@ -40,6 +41,7 @@ export function Nook() {
   const timeRig = useRef<NookTimeRig | null>(null)
   const mugHandlers = useMugHandlers()
   useTeaHoverCursor()
+  useTouchTaps()
   // Baked AO of `Room`. Suspends until loaded, so the first frame already has it. We created the texture, so we dispose it.
   const aoTexture = useLoader(TextureLoader, ROOM_AO_URL)
 
