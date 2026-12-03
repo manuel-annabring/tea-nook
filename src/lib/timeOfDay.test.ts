@@ -170,6 +170,13 @@ describe('damped blend factor', () => {
     expect(back[back.length - 1]).toBe(0)
   })
 
+  it('switches at once with reduced motion, also in the middle of a transition', () => {
+    expect(stepTimeBlend(0, 1, 1 / 60, TIME_OF_DAY, true)).toBe(1)
+    expect(stepTimeBlend(1, 0, 1 / 60, TIME_OF_DAY, true)).toBe(0)
+    expect(stepTimeBlend(0.4, 1, 0, TIME_OF_DAY, true)).toBe(1)
+    expect(stepTimeBlend(0, 1, 1 / 60, TIME_OF_DAY, false)).toBe(stepTimeBlend(0, 1, 1 / 60, TIME_OF_DAY))
+  })
+
   it('caps a long frame', () => {
     expect(stepTimeBlend(0, 1, 5, TIME_OF_DAY)).toBeLessThan(0.25)
   })

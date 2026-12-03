@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Tea Nook</title>
+  <rect width="64" height="64" rx="14" fill="#E9DFCB"/>
+  <path d="M25 27c-5-5 4-8-1-17M38 27c-5-5 4-8-1-17" fill="none" stroke="#937E6C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M43 37h3a7.500 7.500 0 0 1 0 15h-4" fill="none" stroke="#D9694A" stroke-width="5"/>
+  <path d="M15 31h31v16a10 10 0 0 1-10 10H25a10 10 0 0 1-10-10z" fill="#D9694A"/>
+</svg>

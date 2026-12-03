@@ -240,8 +240,12 @@ export interface BlendTiming {
   snap: number
 }
 
-/** One frame of the damped blend factor: moves `current` towards `target` and ends exactly on it. */
-export function stepTimeBlend(current: number, target: number, delta: number, timing: BlendTiming): number {
+/**
+ * One frame of the damped blend factor: moves `current` towards `target` and ends exactly on it. With `instant`
+ * (reduced motion) there is no transition: the factor is the target at once.
+ */
+export function stepTimeBlend(current: number, target: number, delta: number, timing: BlendTiming, instant = false): number {
+  if (instant) return target
   const next = MathUtils.damp(current, target, timing.damping, Math.min(delta, timing.maxDelta))
   return Math.abs(target - next) < timing.snap ? target : next
 }

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { shouldPlayIntro } from '../lib/cameraFraming.ts'
+import { REDUCED_MOTION_QUERY } from '../lib/reducedMotion.ts'
 import { useStore } from '../store/useStore.ts'
 import { cameraLive } from './cameraLive.ts'
 import { createCameraRig, interruptIntro, resizeCameraRig, tickCameraRig, type CameraRig } from './cameraRig.ts'
@@ -37,7 +38,7 @@ export function CameraDirector() {
     const room = scene.getObjectByName(ROOM_MARKER)
     const tea = scene.getObjectByName(TEA_MARKER)
     if (!room || !tea) throw new Error(`${room ? TEA_MARKER : ROOM_MARKER} is missing from the model (SPEC.md section 5)`)
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches
     const play = shouldPlayIntro(window.location.search, reducedMotion, import.meta.env.DEV)
     if (import.meta.env.DEV) cameraLive.hold = new URLSearchParams(window.location.search).get('intro') === 'hold'
     const { size } = get()
