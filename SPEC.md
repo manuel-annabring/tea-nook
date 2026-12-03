@@ -121,7 +121,8 @@ What NOT to trust in references: proportions of real kitchens (we exaggerate the
 - **Dust motes**: floating `Points` in the light, own shader.
 - **Time-of-day toggle** (morning / evening): light colors, sun direction, sky card, page background, rays, dust and steam react.
 - **Pendant lamp** (added 2026-11-27): hangs from the back wall over the right end of the worktop and gives warm light in the evening.
-- **Ambient audio**: kitchen / kettle loop, starts only after the first user interaction, mute button.
+- **Ambient audio**: kitchen / kettle loop, off by default, switched on with a sound button (amended 2026-12-03).
+- **Intro zoom and mug focus** (added 2026-12-03): the page opens on the whole room and zooms to the hero mug; the default view fills the screen with the nook and need not show all of it.
 - **Mobile support**: touch-friendly controls, portrait framing, reduced quality tier. Desktop comes first.
 
 ### Out of scope
@@ -230,15 +231,16 @@ Blender is Z up, the exporter maps it to glTF +Y up. World origin is the center 
 - **Time of day (Phase 2)**: `timeOfDay` in the store; the two presets live in `look.ts`, `src/lib/timeOfDay.ts` holds the pure blend between them (sun angles, light colors and intensities, lamp, sky color, page background, ray strength, steam tint). One `useFrame` damps a single blend factor from 0 (morning) to 1 (evening) and derives every live value from it, so nothing can drift apart (amended 2026-11-27). The blend also includes a tea colour glow: an emissive share of each tea's own colour on `Mat_Bag0..3`, which the jar contents share, 0 in the morning (added 2026-12-03 after the phase 4 review, D-154).
 - **Evening lamp (amended 2026-11-27)**: one point light at `Lamp_Light`, no shadow (a point light shadow costs six extra passes). It is always in the scene with intensity 0 in the morning, because three compiles the number of lights into every shader program and adding one later would recompile them.
 - **Rays and dust (amended 2026-11-27)**: the ray direction is the direction from the live sun position to the world origin. The sun patch (shadow map), the rays and the brighter dust share this one source.
-- **Audio (Phase 2)**: created inside the first user-interaction handler; `muted` in the store; mute button in the overlay.
+- **Audio (phase 5, amended 2026-12-03)**: `muted` in the store, true on load; the audio context is created inside the first click of the sound button.
+- **Camera (phase 5, amended 2026-12-03)**: the default orbit target moves towards the mug, derived from `Orbit_Target` and `Steam_Tea`; end pose, intro and orbit limits depend on the aspect ratio (values in slice 5.0). This replaces the hero pose and distance limits named above and in section 10.
 - **UI overlay** (`src/ui`, plain React DOM next to the `Canvas`; `pointer-events: none` except on buttons):
   - Title "Tea Nook", top-left.
   - Hint, bottom-center: "Drag to orbit · Click the mug to change tea".
   - Tea name, bottom-center, fades in after each click.
   - Loader: full screen, progress bar from drei `useProgress`.
-  - Phase 2: time-of-day toggle top-right, mute button bottom-right. In the evening the page background, title and pills switch to the evening colours.
+  - Phase 2: time-of-day toggle top-right, sound button top-right under it (amended 2026-12-03). In the evening the page background, title and pills switch to the evening colours.
 - **Hosting**: `vite.config.ts` sets `base: '/tea-nook/'`. All public asset URLs are built from `import.meta.env.BASE_URL`, never a leading `/`. Deploy workflow at `.github/workflows/deploy.yml` (build, upload Pages artifact, deploy); action versions are checked and pinned when written.
-- **Quality tiers (Phase 2, mobile)**: a single `quality` flag drives DPR cap, steam plane count and dust count. Not built in Phase 1.
+- **Quality tiers (slice 5.3, amended 2026-12-03)**: a single `quality` flag drives DPR cap, dust count and shadow (each steam is one plane, so there is no plane count to reduce).
 
 ## 7. Phases and slices
 
@@ -253,8 +255,8 @@ Blender is Z up, the exporter maps it to glTF +Y up. World origin is the center 
 | 4 Interaction and UI | 3.1, 3.2 |
 | 5 Model detail pass | 2.0 to 2.5 |
 | 6 Phase 1 release | 3.3, 3.4 |
-| 7a to 7e Extras | 4.1 to 4.4 (renumbered 2026-11-27), 5.1, 5.2 |
-| 8 Final release | 5.3 |
+| 7a to 7e Extras | 4.1 to 4.4 (renumbered 2026-11-27), 5.1, 5.3 |
+| 8 Final release | 5.4, 5.5 |
 
 **Conventions for all slices**
 
@@ -274,9 +276,9 @@ Overview:
 | 2b | Details: back wall, tea box, cup and kettle polish | D0 collaborative (Manuel's decision 2026-11-06), D1 to D5 autonomous and headless | a richer scene with the tea bag objects in place for phase 3 |
 | 3 | Interaction, UI and release prep | autonomous | complete interaction loop, deployable build |
 | 4 | Extras: light | 4.0 collaborative (2026-11-27), 4.1 to 4.5 autonomous | pendant lamp, morning/evening toggle, window rays, dust |
-| 5 | Extras: audio, mobile, final release | autonomous | audio, mobile tier, final write-up |
+| 5 | Extras: audio, camera intro, mobile, final release | 5.0 collaborative (2026-12-03), 5.1 to 5.5 autonomous | sound, intro zoom to the mug, mobile support, final write-up |
 
-Phase 4 was refined after the phase 3 review (slice 4.0, 2026-11-27). Phase 5 is an outline; Claude refines it after the phase 4 review, using what was learned (`WORKFLOW.md` section 11).
+Phase 4 was refined after the phase 3 review (slice 4.0, 2026-11-27). Phase 5 was refined after the phase 4 review (slice 5.0, 2026-12-03).
 
 ---
 
@@ -806,52 +808,108 @@ Phase 4 review ("Try this"): toggle morning and evening several times, also in t
 
 ---
 
-### Phase 5: Extras: audio, mobile, final release (outline, refine after phase 4)
+### Phase 5: Extras: audio, camera intro, mobile, final release (5.0 collaborative, 5.1 to 5.5 autonomous)
+
+Refined on 2026-12-03 with Manuel (slice 5.0). Branch `phase/5-release`. The slices run in the order of the table: audio, then the new framing (look-defining), then mobile on top of it, then polish and the final measurements. No model change and no contract change; any need for one is a stop. No new npm dependency. Evidence goes to `review/phase-5/` (git-ignored). The frame rate check left open after phase 4 is skipped for now (Manuel, D-175).
 
 | Slice | Name | Model and effort |
 |---|---|---|
-| 5.1 | Ambient audio and mute | Sonnet, medium |
-| 5.2 | Mobile support | Sonnet, high |
-| 5.3 | Final performance pass and write-up | Sonnet, medium |
+| 5.0 | Sound, framing and amendment | Sonnet, high (collaborative, with Manuel) |
+| 5.1 | Ambient audio and sound button | Sonnet, medium |
+| 5.2 | Mug focus and intro zoom | Sonnet, high |
+| 5.3 | Mobile: touch, hit areas, quality tier | Sonnet, high |
+| 5.4 | Release polish | Sonnet, medium |
+| 5.5 | Final performance pass, write-up and review | Sonnet, medium |
 
-### Slice 5.1: Ambient audio and mute
-Goal: a bundled audio loop that starts only after the first user interaction, with a mute button.
-Scope: `src/audio/`, `src/store/useStore.ts` (`muted`), `src/ui/`, `public/` audio file.
-Out of scope: more sound effects.
-Depends on: 3.2
-Taste-critical: yes (recommended: a short bundled loop, decision logged)
-Needs input first: audio source and license (section 10); a stop if it is still open when the slice starts.
+### Slice 5.0: Sound, framing and amendment
+Goal: Manuel picks the sound and confirms the framing and intro on the real scene; phase 5 is specified.
+Scope: SPEC, `DECISIONS.md`, `STATUS.md`, the chosen audio source file.
+Out of scope: app code (except a throwaway preview of the intro, not committed).
+Mode: collaborative.
+
+**Camera values (starting values of 2026-12-03, still to be confirmed with the intro running).** The orbit target is `mix(Orbit_Target, Steam_Tea, focus)` plus `lift` upwards, both read from the markers. Angles in degrees, distances in metres.
+
+| | Portrait (phone) | Landscape (desktop) |
+|---|---|---|
+| End pose: azimuth, polar, distance | 18, 70, 1.7 | 22, 70, 1.35 (not rendered yet; 1.6 and 1.2 were) |
+| Focus, lift | 0.80, 0.04 | 0.70, 0.04 |
+| Intro start: azimuth, polar, distance | 35, 65, 4.6 | 35, 65, 3.0 |
+| Intro hold, zoom duration (s) | 0.8, 2.4 | 0.8, 2.4 |
+
 Acceptance criteria:
-- [ ] Base checks pass.
-- [ ] No `AudioContext` is created or resumed before the first pointer or key event (checked by instrumenting the constructor before load).
-- [ ] The mute button toggles `muted`; the gain reaches 0 within 0.3 s.
-- [ ] The audio file license is recorded in `DECISIONS.md`; no remote audio URLs.
-- [ ] Console clean.
+- [x] Phase 5 slices are specified with criteria; the choices are logged in `DECISIONS.md`.
+- [ ] Manuel picked a CC0 recording and downloaded it (Claude trims the loop with the local `ffmpeg`); source URL and license are logged.
+- [ ] Manuel saw the intro and the end pose of both formats on the real scene; the table above holds the confirmed values.
+- [ ] The iOS Simulator device permission is granted once, so slice 5.3 can run unattended.
 
-### Slice 5.2: Mobile support
-Goal: touch controls, portrait framing and a reduced quality tier.
-Scope: `src/config/look.ts` (quality tiers), `src/scene/`, `src/ui/`.
-Out of scope: native apps.
-Depends on: 4.5
+### Slice 5.1: Ambient audio and sound button
+Goal: a bundled kitchen / kettle loop, off by default, switched on by a sound button.
+Scope: `src/audio/`, `src/store/useStore.ts` (`muted`, default true), `src/ui/`, `public/audio/`.
+Out of scope: more sounds, a separate evening loop, persisting the choice.
+Depends on: 5.0
+Taste-critical: yes (level and loop point; Manuel judges by ear at review, Claude cannot hear)
+Acceptance criteria:
+- [ ] Base checks pass; console clean.
+- [ ] No `AudioContext` is created or resumed before the first activation of the sound button (checked by instrumenting the constructor before load).
+- [ ] The button sits top right under the Evening switch, is a real button with `aria-pressed`, and toggles `muted`; after muting, the gain reaches 0 within 0.3 s.
+- [ ] The audio pauses while the tab is hidden.
+- [ ] One local file of at most 500 KB, loaded only after the first activation, URL built from `BASE_URL`; no remote audio URLs.
+- [ ] Source URL and license are recorded in `DECISIONS.md`.
+
+### Slice 5.2: Mug focus and intro zoom
+Goal: the page opens on the whole room and zooms to the hero mug; the mug is the centre of the default view on both formats.
+Scope: `src/config/look.ts`, `src/lib/` (pure pose and intro maths), `src/scene/`, `src/ui/` (title backdrop), dev hooks.
+Out of scope: touch behaviour, quality tiers, camera paths after the intro.
+Depends on: 5.0
+Taste-critical: yes (values from the 5.0 table; tuning logged)
+Acceptance criteria:
+- [ ] Base checks pass; console clean; `grep -r "__nook" dist` prints nothing.
+- [ ] The end pose and orbit target match the 5.0 table in both formats; the pose for a given aspect ratio and the intro easing are pure functions with unit tests. Between aspect 0.6 and 1.4 the two columns are blended.
+- [ ] The intro starts after the loader, holds, then eases to the end pose (screenshots at start, middle and end, sampled with `__nook.step`). No allocations or `setState` in `useFrame`.
+- [ ] A pointer press, wheel or key press ends the intro and leaves the camera where it is, inside the orbit limits, without a jump.
+- [ ] With `prefers-reduced-motion` the page starts at the end pose. Dev: `?intro=0` and every `?cam=` preset skip the intro; `?cam=hero` is the new end pose.
+- [ ] Orbit limits are set per format: the user can zoom out to the intro start distance; at the closest distance no pose inside the limits cuts into geometry (corner screenshots, both presets).
+- [ ] At the end pose the whole mug and both steam columns up to their fade are readable; the title is readable in both presets over any part of the scene (pill like the hint, contrast test).
+- [ ] Resizing across the formats keeps a valid pose.
+
+### Slice 5.3: Mobile: touch, hit areas, quality tier
+Goal: the page works well with touch in portrait.
+Scope: `src/config/look.ts` (quality tiers), `src/scene/`, `src/input/`, `src/ui/`, `index.html`.
+Out of scope: native apps, device-specific tuning beyond the one tier.
+Depends on: 5.1, 5.2
 Taste-critical: no
 Acceptance criteria:
-- [ ] Base checks pass.
-- [ ] At 390 x 844 (`resize_window` mobile) the whole diorama is visible in a screenshot; the overlay text does not overlap the model.
-- [ ] A single `quality` flag drives the DPR cap, steam plane count and dust count (grep shows no other switches).
-- [ ] Touch orbit works (emulated touch drag changes the camera).
-- [ ] Desktop screenshots are unchanged from phase 4 (pixel diff under 1%).
-- [ ] Console clean.
+- [ ] Base checks pass; console clean.
+- [ ] At 390 x 844 the mug is centred and the overlay (title, both buttons, hint, tea name) does not overlap itself or cover the mug (screenshots in both presets). The whole room need not be visible.
+- [ ] On coarse pointers the hint says "Tap", and the invisible hit areas of the mug and each tea bag are enlarged: mug at least 44 x 44 px at the portrait end pose; the bag sizes reached are reported (they may stay below 44 px, since the bags stand next to each other).
+- [ ] A single `quality` flag drives the DPR cap, the dust count and the shadow (grep shows no other switches). Dev: `?quality=low`.
+- [ ] In the iOS Simulator (Safari): tap on the mug and a bag, drag to orbit, pinch to zoom, both buttons including sound; the page does not scroll or zoom itself (screenshots).
+- [ ] Desktop screenshots differ from slice 5.2 by under 1 % (fixed time).
 
-### Slice 5.3: Final performance pass and write-up
-Goal: final measurements, portfolio write-up of the shader work, redeploy.
-Scope: README, `STATUS.md`, measurement notes.
+### Slice 5.4: Release polish
+Goal: the small things a shared portfolio link needs.
+Scope: `index.html`, `public/` (favicon, preview image), `src/scene/`, `CLAUDE.md` (stale pin paragraph).
+Out of scope: new features, code splitting.
+Depends on: 5.3
+Taste-critical: no
+Acceptance criteria:
+- [ ] Base checks pass; console clean, no 404.
+- [ ] Favicon (hand-written SVG), meta description and Open Graph / Twitter tags with an absolute preview image URL of the Pages site; the built `dist` contains the files under `/tea-nook/`.
+- [ ] With `prefers-reduced-motion` the time-of-day change is a short or instant switch.
+
+### Slice 5.5: Final performance pass, write-up and review
+Goal: final measurements, portfolio write-up of the shader work, review package.
+Scope: README, `docs/` (one screenshot or GIF), `STATUS.md`, fixes inside existing files.
 Out of scope: new features.
-Depends on: 5.2
+Depends on: 5.4
 Taste-critical: no
 Acceptance criteria:
-- [ ] Base checks pass; the budget table from 3.3 is repeated and within budget.
-- [ ] README shader write-up covers uniforms, noise, twist, pointer push and the decisions from section 2 and 6.
-- [ ] Console clean.
+- [ ] Base checks, contract check and the `dist` greps pass; console clean.
+- [ ] Budget table as in 4.5, both presets and both formats, within budget.
+- [ ] README shader write-up covers uniforms, noise, twist, pointer push and the decisions from sections 2 and 6, and contains one committed screenshot or GIF (the only image exception to the local-evidence rule, D-182); no unverified claims.
+- [ ] A fresh-context reviewer runs and `REVIEW-phase-5.md` is written; Manuel is notified. Merging into `main` (deploy) waits for Manuel.
+
+Phase 5 review ("Try this"): reload and watch the intro, interrupt it; judge the sound by ear; open the page on your phone; check the frame rate on your laptop.
 
 ## 8. Definition of done (Core, end of phase 3)
 
@@ -886,7 +944,7 @@ Acceptance criteria:
 **Needed later, not blocking phase 1:**
 
 - **Git remote and repo name.** There is no remote. Assumed repo name `tea-nook` (Pages URL `/tea-nook/`). Needed after phase 3 for the first deploy; phases 1 to 3 do not need it. Recommendation: you create the repo and add the remote; Claude never does.
-- **Audio source and license** (slice 5.1). Must be free to use and bundled. Recommendation: decide before phase 5.
+- **Audio source and license** (slice 5.0): a CC0 recording that Manuel picks by ear and downloads (decided 2026-12-03, D-176); the file itself is still open.
 
 **Settled by recommendation** (veto any of them now, otherwise they are decisions):
 
