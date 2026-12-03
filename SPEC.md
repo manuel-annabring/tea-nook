@@ -827,20 +827,22 @@ Scope: SPEC, `DECISIONS.md`, `STATUS.md`, the chosen audio source file.
 Out of scope: app code (except a throwaway preview of the intro, not committed).
 Mode: collaborative.
 
-**Camera values (starting values of 2026-12-03, still to be confirmed with the intro running).** The orbit target is `mix(Orbit_Target, Steam_Tea, focus)` plus `lift` upwards, both read from the markers. Angles in degrees, distances in metres.
+**Camera values (confirmed by Manuel on 2026-12-03 with the intro running, D-184).** The orbit target is `mix(Orbit_Target, Steam_Tea, focus)` plus `lift` upwards, both read from the markers. Angles in degrees, distances in metres.
 
 | | Portrait (phone) | Landscape (desktop) |
 |---|---|---|
-| End pose: azimuth, polar, distance | 18, 70, 1.7 | 22, 70, 1.35 (not rendered yet; 1.6 and 1.2 were) |
+| End pose: azimuth, polar, distance | 18, 70, 1.7 | 22, 70, 1.35 |
 | Focus, lift | 0.80, 0.04 | 0.70, 0.04 |
 | Intro start: azimuth, polar, distance | 35, 65, 4.6 | 35, 65, 3.0 |
-| Intro hold, zoom duration (s) | 0.8, 2.4 | 0.8, 2.4 |
+| Intro hold, zoom duration (s) | 0.0, 1.6 | 0.0, 1.6 |
+
+The intro clock starts when the loader has faded out (0.6 s after the scene is ready, as in the preview); the easing is a cubic ease-in-out.
 
 Acceptance criteria:
 - [x] Phase 5 slices are specified with criteria; the choices are logged in `DECISIONS.md`.
 - [x] Manuel picked a CC0 recording and downloaded it (Claude trims the loop with the local `ffmpeg`); source URL and license are logged.
-- [ ] Manuel saw the intro and the end pose of both formats on the real scene; the table above holds the confirmed values.
-- [ ] The iOS Simulator device permission is granted once, so slice 5.3 can run unattended.
+- [x] Manuel saw the intro and the end pose of both formats on the real scene; the table above holds the confirmed values.
+- [x] The iOS Simulator device permission is granted once, so slice 5.3 can run unattended (`iPhone 17`, iOS 26.5; the current app loads in its Safari from the dev server, checked 2026-12-03). Safari shows a start page hint on first launch; it is already closed.
 
 ### Slice 5.1: Ambient audio and sound button
 Goal: a bundled kitchen / kettle loop, off by default, switched on by a sound button.
@@ -865,7 +867,7 @@ Taste-critical: yes (values from the 5.0 table; tuning logged)
 Acceptance criteria:
 - [ ] Base checks pass; console clean; `grep -r "__nook" dist` prints nothing.
 - [ ] The end pose and orbit target match the 5.0 table in both formats; the pose for a given aspect ratio and the intro easing are pure functions with unit tests. Between aspect 0.6 and 1.4 the two columns are blended.
-- [ ] The intro starts after the loader, holds, then eases to the end pose (screenshots at start, middle and end, sampled with `__nook.step`). No allocations or `setState` in `useFrame`.
+- [ ] The intro starts after the loader, holds for the table value, then eases to the end pose (screenshots at start, middle and end, sampled with `__nook.step`). No allocations or `setState` in `useFrame`.
 - [ ] A pointer press, wheel or key press ends the intro and leaves the camera where it is, inside the orbit limits, without a jump.
 - [ ] With `prefers-reduced-motion` the page starts at the end pose. Dev: `?intro=0` and every `?cam=` preset skip the intro; `?cam=hero` is the new end pose.
 - [ ] Orbit limits are set per format: the user can zoom out to the intro start distance; at the closest distance no pose inside the limits cuts into geometry (corner screenshots, both presets).
