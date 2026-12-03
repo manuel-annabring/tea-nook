@@ -53,7 +53,7 @@ All are `open` in `DECISIONS.md` unless noted.
 | D-205 | Shadow type left unchanged despite the simulator finding |
 | D-206 | With reduced motion the time of day switches instantly |
 | D-207, D-212 | Link preview image (morning) and README image (evening), both without overlay |
-| D-210 | `CLAUDE.md` not edited, see section 5 |
+| D-210 | `CLAUDE.md` was left unedited by the slice; applied on your OK on 2026-12-03 |
 
 The others (D-176, D-177, D-179 to D-184, D-186, D-187, D-193, D-195, D-204, D-208, D-209, D-211, D-213) are wiring, tooling, measurement method or choices you made in 5.0.
 
@@ -90,7 +90,6 @@ Budgets (both formats, both presets): at most 44 draw calls (under 50), 19 mater
 **Needs your decision**
 
 - **Sun patch on iOS** (D-205). Not caused by this phase as far as the evidence goes (same on the high tier; the old build was not run in the simulator). Reviewer's recommendation: check a real iPhone and macOS Safari before sharing the link. If it reproduces, look at the `PCFShadowMap` depth comparison first; the fallback is another shadow type on affected WebKit only.
-- **`CLAUDE.md`** (D-210): the stale "Planned pins" paragraph (named in the scope of 5.4) and the "Commands" text (old hero camera, missing dev hooks) are unchanged. Proposed wording is in STATUS.md "Notes"; with your OK it gets applied.
 - **Merge into `main`** (this deploys).
 
 **Reviewer nits, not fixed**
