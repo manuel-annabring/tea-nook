@@ -9,6 +9,8 @@ import type { DustMaterial } from '../nook/dustMaterial.ts'
 import { TEA_BAG_NAMES } from '../nook/contract.ts'
 import type { SteamUniforms } from '../nook/steamMaterial.ts'
 import { getRoomAoIntensity, setRoomAoIntensity } from '../nook/roomAo.ts'
+import { ambientDebug } from '../audio/ambientAudio.ts'
+import type { AmbientDebug } from '../audio/ambientPlayer.ts'
 import { useStore } from '../store/useStore.ts'
 import { frameCamera } from '../scene/framing.ts'
 import { sunAnglesFromPosition } from '../lib/sunAngles.ts'
@@ -123,6 +125,8 @@ interface NookHooks {
   step: (frames?: number, dt?: number) => void
   /** The Zustand store, so `useStore.getState().teaIndex` can be read from the console. */
   useStore: typeof useStore
+  /** Live state of the ambient loop: context state and time, gain, load and loop values (context null before the first activation). */
+  audio: () => AmbientDebug | null
 }
 
 /** Colours are sRGB hex with #, angles in degrees. */
@@ -266,6 +270,7 @@ function createHooks(rigRef: { current: Rig }): NookHooks {
     box.setFromObject(obj).isEmpty() ? obj.getWorldPosition(out) : box.getCenter(out)
   return {
     useStore,
+    audio: ambientDebug,
     step(frames = 1, dt = 1 / 60) {
       const state = rigRef.current.get()
       for (let i = 0; i < frames; i += 1) {

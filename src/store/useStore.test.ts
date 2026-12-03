@@ -33,3 +33,13 @@ describe('time of day', () => {
     expect(useStore.getState().timeOfDay).toBe('morning')
   })
 })
+
+describe('sound', () => {
+  it('is muted on load and toggles', () => {
+    expect(useStore.getState().muted).toBe(true)
+    useStore.getState().toggleMuted()
+    expect(useStore.getState().muted).toBe(false)
+    useStore.getState().setMuted(true)
+    expect(useStore.getState().muted).toBe(true)
+  })
+})

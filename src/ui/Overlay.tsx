@@ -1,5 +1,6 @@
 import { useProgress } from '@react-three/drei'
 import { useEffect, useState } from 'react'
+import { connectAmbientAudio } from '../audio/ambientAudio.ts'
 import { TEAS } from '../config/look.ts'
 import { useStore } from '../store/useStore.ts'
 
@@ -55,27 +56,52 @@ function Hint() {
 }
 
 /**
- * Morning / evening switch, top-right. A real button with `aria-pressed` (pressed = evening) and a constant label, so a
- * screen reader reads "Evening, toggle button, pressed". Space and Enter work as on any button. Shown once the scene is
- * ready, so it cannot be hit under the loader. It only dispatches the store action; `TimeOfDay` does the transition.
+ * Morning / evening switch. A real button with `aria-pressed` (pressed = evening) and a constant label, so a screen
+ * reader reads "Evening, toggle button, pressed". Space and Enter work as on any button. It only dispatches the store
+ * action; `TimeOfDay` does the transition.
  */
 function TimeToggle() {
-  const ready = useStore((s) => s.sceneReady)
   const evening = useStore((s) => s.timeOfDay === 'evening')
-  if (!ready) return null
   return (
-    <button type="button" className="pill time-toggle" aria-pressed={evening} onClick={() => useStore.getState().toggleTimeOfDay()}>
-      <span className="time-switch" aria-hidden="true" />
+    <button type="button" className="pill toggle time-toggle" aria-pressed={evening} onClick={() => useStore.getState().toggleTimeOfDay()}>
+      <span className="switch" aria-hidden="true" />
       Evening
     </button>
   )
 }
 
+/**
+ * Ambient sound switch (pressed = sound on). The click must reach the store synchronously: the audio context is created
+ * inside this user gesture (`src/audio/`).
+ */
+function SoundToggle() {
+  const on = useStore((s) => !s.muted)
+  return (
+    <button type="button" className="pill toggle sound-toggle" aria-pressed={on} onClick={() => useStore.getState().toggleMuted()}>
+      <span className="switch" aria-hidden="true" />
+      Sound
+    </button>
+  )
+}
+
+/** The switches, stacked top-right. Shown once the scene is ready, so they cannot be hit under the loader. */
+function Toggles() {
+  const ready = useStore((s) => s.sceneReady)
+  if (!ready) return null
+  return (
+    <div className="toggles">
+      <TimeToggle />
+      <SoundToggle />
+    </div>
+  )
+}
+
 export function Overlay() {
+  useEffect(() => connectAmbientAudio(), [])
   return (
     <div className="overlay">
       <h1 className="title">Tea Nook</h1>
-      <TimeToggle />
+      <Toggles />
       <TeaName />
       <Hint />
       <Loader />

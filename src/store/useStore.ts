@@ -39,6 +39,10 @@ interface StoreState {
   /** Selected time of day. `TimeOfDay` (scene) damps the look towards it, reading it in useFrame via getState(). */
   timeOfDay: TimeOfDay
   toggleTimeOfDay: () => void
+  /** Ambient sound off. True on load; `src/audio/` follows it. Unmute only from a user gesture (browser autoplay rules). */
+  muted: boolean
+  toggleMuted: () => void
+  setMuted: (muted: boolean) => void
   setPointer: (slot: SteamSlot, x: number, y: number, z: number) => void
   setPointerActive: (active: boolean) => void
   setSteamLook: (slot: SteamSlot, look: SteamLook) => void
@@ -59,6 +63,11 @@ export const useStore = create<StoreState>()((set, get) => ({
   },
   timeOfDay: initialTimeOfDay(),
   toggleTimeOfDay: () => set((s) => ({ timeOfDay: s.timeOfDay === 'morning' ? 'evening' : 'morning' })),
+  muted: true,
+  toggleMuted: () => set((s) => ({ muted: !s.muted })),
+  setMuted: (muted) => {
+    if (get().muted !== muted) set({ muted })
+  },
   setPointer: (slot, x, y, z) => {
     const p = get().pointers[slot]
     p.x = x

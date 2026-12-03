@@ -83,11 +83,19 @@ body {
   white-space: nowrap;
 }
 
-/* Time-of-day switch, top-right: the pill look, with a small track and knob that show the pressed state. */
-.time-toggle {
+/* The switches stack top-right, equally wide: time of day, sound under it. */
+.toggles {
+  position: absolute;
   top: 18px;
   right: 24px;
-  left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A switch: the pill look, with a small track and knob that show the pressed state. */
+.toggle {
+  position: static;
   transform: none;
   display: flex;
   align-items: center;
@@ -101,16 +109,16 @@ body {
   cursor: pointer;
 }
 
-.time-toggle:hover {
+.toggle:hover {
   border-color: color-mix(in srgb, var(--ui-text) 60%, transparent);
 }
 
-.time-toggle:focus-visible {
+.toggle:focus-visible {
   outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }
 
-.time-switch {
+.switch {
   position: relative;
   box-sizing: border-box;
   width: 30px;
@@ -119,7 +127,7 @@ body {
   border-radius: 999px;
 }
 
-.time-switch::after {
+.switch::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -131,7 +139,7 @@ body {
   transition: transform 0.2s ease-out;
 }
 
-.time-toggle[aria-pressed='true'] .time-switch::after {
+.toggle[aria-pressed='true'] .switch::after {
   transform: translateX(12px);
 }
 
@@ -211,7 +219,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .loader,
   .loader-bar,
-  .time-switch::after {
+  .switch::after {
     transition: none;
   }
 }

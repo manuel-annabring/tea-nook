@@ -381,3 +381,19 @@ export const TEA_SELECT = {
   hitPadding: { x: 0.002, y: 0.008 },
   hitDepth: 0.014,
 } as const
+
+/**
+ * Ambient kitchen and kettle loop (slice 5.1). `file` is under `public/`. `loopStart` and `loopEnd` (seconds) cut the
+ * loop out of the padded MP3 (D-183, `tools/audio/mix_loop.py`). `level` is the gain while on (1 = as mixed, about
+ * -30 LUFS), the fades are linear and in seconds (`fadeOut` plus rounding must stay under the 0.3 s of the SPEC
+ * criterion), and `suspendMargin` is the wait after the fade out before the audio context is suspended.
+ */
+export const AMBIENT_AUDIO = {
+  file: 'audio/kitchen-loop.mp3',
+  loopStart: 0.5,
+  loopEnd: 36.889478,
+  level: 1,
+  fadeIn: 0.8,
+  fadeOut: 0.2,
+  suspendMargin: 0.1,
+} as const
