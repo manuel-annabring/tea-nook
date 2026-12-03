@@ -149,7 +149,7 @@ export const LIGHT_PRESETS = {
     steamTint: '#FFFFFF',
     steamOpacity: 1,
     rayStrength: 0.4,
-    dustStrength: 0.75,
+    dustStrength: 0.58,
     pageBackground: BACKGROUND_COLOR,
     uiText: UI.text,
     uiPill: UI.pill,
@@ -177,7 +177,7 @@ export const LIGHT_PRESETS = {
     steamTint: '#FFD3AC',
     steamOpacity: 1,
     rayStrength: 0.38,
-    dustStrength: 0.7,
+    dustStrength: 0.55,
     pageBackground: '#3A3350',
     uiText: '#F2E6D0',
     uiPill: 'rgba(58, 51, 80, 0.86)',
@@ -253,7 +253,7 @@ export const DUST = {
   count: 260,
   seed: 29,
   /** Mean diameter, and the share by which single motes differ from it. */
-  size: 0.0065,
+  size: 0.0052,
   sizeSpread: 0.45,
   /** Brightness of the faintest mote (the brightest is 1). */
   minBrightness: 0.45,

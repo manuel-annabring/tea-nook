@@ -4,6 +4,10 @@
 
 **Verdict: ready for your review, no blockers.** All slice criteria are met, some with caveats (section 3). The reviewer found one should-fix item and one unverified README claim; both are fixed in `d809bb3`. Nothing is merged into `main` and nothing is deployed. Phase 5 is not started.
 
+## Review conversation (2026-12-03)
+
+Manuel's answers: (1) keep the camera limits (D-170 accepted); (2) keep the tea colour glow, one line added to SPEC section 6 (D-154 accepted); (3) dust motes a bit subtler, smaller and paler (D-174: 5.2 mm, 0.58 / 0.55; 44 draw calls, console clean; `review-dust-{morning,evening}-{before,after}.png`); (4) dev hooks added to `CLAUDE.md`. The sections below describe the state before this conversation. Still open: the frame rate check ("Try this" 6) and the merge into `main`.
+
 ## 1. Try this
 
 Start the dev server on this branch:
