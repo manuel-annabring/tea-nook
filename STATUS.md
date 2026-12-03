@@ -4,11 +4,11 @@ Updated by Claude as the last step of every slice (`WORKFLOW.md` section 2). Rea
 
 ## Now
 
-- **Current phase:** 4 (Extras: light) on branch `phase/4-light`; slices 4.0 (collaborative spec session), 4.1 (pendant lamp model, D-147 to D-149), 4.2 (time of day, D-150 to D-158), 4.3 (window light rays, D-159 to D-164), 4.4 (dust motes, D-165 to D-168) are done; 4.5 (budgets, performance, polish and review, 2026-11-28, D-169 to D-173) is done. The phase is complete and waits for Manuel's review (`REVIEW-phase-4.md`). Phases 0 to 3 are done and merged into `main`; the local `main` is one docs commit ahead of `origin` (not pushed, a push deploys).
+- **Current phase:** none open. Phase 4 (Extras: light; slices 4.0 to 4.5, D-140 to D-174) was reviewed on 2026-12-03 and merged into `main` the same day on Manuel's word (fast-forward of `phase/4-light`, the push deploys). Phases 0 to 3 are done and merged.
 - **Live site:** https://manuel-annabring.github.io/tea-nook/ (GitHub Pages, every push to `main` deploys). The first deploy run on 2026-11-19 failed because Pages was not enabled yet; the manual run after it succeeded. Checked on 2026-11-27: page, JS, CSS, `nook.glb` and `room_ao.png` return HTTP 200 (the live page was not opened in a browser).
 - **State:** budgets met in both presets (table "Budget table (slice 4.5)"). Not verified: 60 fps and the 4x CPU throttle on Manuel's laptop with the phase 4 build, a real slow-3G load, Safari, Firefox and touch devices.
 - **Phase 3 (2026-11-19, branch `phase/3-interaction`):** prep (D-116: taupe wall, closer hero, AO fix), slices 3.1 (click to cycle tea, D-117 to D-122), 3.2 (overlay, D-123 to D-127), 3.3 (performance and budget check, D-128 to D-132) and 3.4 (deploy workflow and README, D-133 to D-135). Review `REVIEW-phase-3.md`: PASS, 0 blockers, 6 should-fix; Manuel's answers are applied (D-136 to D-139).
-- **Next action:** Manuel checks the subtler dust and the frame rate (`REVIEW-phase-4.md`, "Try this" 6), then decides about the merge into `main` (a push deploys). Phase 5 is not started.
+- **Next action:** Manuel checks the live site and the frame rate without and with 4x CPU throttle (`REVIEW-phase-4.md`, "Try this" 6; not done before the merge). Then refine phase 5 in `SPEC.md`. Phase 5 is not started.
 - **FPS baseline (Manuel, 2026-11-27, live site with the phase 3 build, Chrome, 10 s rAF snippet):** 119.8 fps, worst frame 25.0 ms. The 4x CPU throttle value has not been reported.
 - **Phase 4 review conversation (2026-12-03):** camera limits stay (D-170), tea colour glow stays and is in SPEC section 6 (D-154), dust motes smaller and paler (D-174), new dev hooks added to `CLAUDE.md`.
 - **Blockers:** none.
