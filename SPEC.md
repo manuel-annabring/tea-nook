@@ -838,13 +838,13 @@ Mode: collaborative.
 
 Acceptance criteria:
 - [x] Phase 5 slices are specified with criteria; the choices are logged in `DECISIONS.md`.
-- [ ] Manuel picked a CC0 recording and downloaded it (Claude trims the loop with the local `ffmpeg`); source URL and license are logged.
+- [x] Manuel picked a CC0 recording and downloaded it (Claude trims the loop with the local `ffmpeg`); source URL and license are logged.
 - [ ] Manuel saw the intro and the end pose of both formats on the real scene; the table above holds the confirmed values.
 - [ ] The iOS Simulator device permission is granted once, so slice 5.3 can run unattended.
 
 ### Slice 5.1: Ambient audio and sound button
 Goal: a bundled kitchen / kettle loop, off by default, switched on by a sound button.
-Scope: `src/audio/`, `src/store/useStore.ts` (`muted`, default true), `src/ui/`, `public/audio/`.
+Scope: `src/audio/`, `src/store/useStore.ts` (`muted`, default true), `src/ui/`, `public/audio/`. The loop is `public/audio/kitchen-loop.mp3` (built in 5.0, D-183): play it with `loopStart` 0.5 and `loopEnd` 36.889478.
 Out of scope: more sounds, a separate evening loop, persisting the choice.
 Depends on: 5.0
 Taste-critical: yes (level and loop point; Manuel judges by ear at review, Claude cannot hear)
