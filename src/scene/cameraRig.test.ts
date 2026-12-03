@@ -98,13 +98,16 @@ describe('camera rig: intro', () => {
     expect(after.target).toEqual(before.target)
   })
 
-  it('interrupted before the zoom, keeps the room view and hands over the controls', () => {
+  it('ignores input while the loader is still fading, and the zoom runs as usual', () => {
     const rig = make(PORTRAIT, true)
     run(rig, 0.1)
+    expect(rig.controls.enabled).toBe(false)
     interruptIntro(rig)
+    expect(rig.phase).toBe('waiting')
     run(rig, 3)
+    expect(rig.phase).toBe('done')
     expect(rig.controls.enabled).toBe(true)
-    expectPose(rig, 35, 65, 4.6, [0.14, 0, 0.12])
+    expectPose(rig, 18, 70, 1.7, END_PORTRAIT)
   })
 
   it('an interrupt after the end changes nothing', () => {
@@ -137,10 +140,14 @@ describe('camera rig: resize', () => {
 
   it('an interrupted camera does not follow, even without a move', () => {
     const rig = make(LANDSCAPE, true)
-    run(rig, 0.1)
+    run(rig, 1.4)
     interruptIntro(rig)
+    const before = pose(rig)
     resizeCameraRig(rig, PORTRAIT)
-    expectPose(rig, 35, 65, 3, [0.14, 0, 0.12])
+    const after = pose(rig)
+    expect(after.distance).toBeCloseTo(before.distance, 9)
+    expect(after.azimuth).toBeCloseTo(before.azimuth, 9)
+    expect(after.target).toEqual(before.target)
   })
 
   it('a running intro continues on the path of the new format', () => {

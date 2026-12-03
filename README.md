@@ -29,7 +29,7 @@ Every push to `main` runs the `deploy.yml` workflow (typecheck, lint, test, buil
 
 ## Touch, quality tier, reduced motion
 
-- Touch has its own tap recogniser with hit areas that are larger than the small props. It was checked in the iOS Simulator (iPhone 17, Safari): taps on the mug and a tea bag, orbit drag, pinch, both switches, and the page itself not scrolling or zooming. The finger push on the steam was checked with synthetic events in a desktop browser only. **No real phone or tablet has been tested.**
+- Touch has its own tap recogniser with hit areas that are larger than the small props. It was checked in the iOS Simulator (iPhone 17, Safari): taps on the mug and a tea bag, orbit drag, pinch, both switches, and the page itself not scrolling or zooming. The finger push on the steam was checked with synthetic events in a desktop browser and was seen active during a swipe in the simulator. **No real phone or tablet has been tested.**
 - Known open issue: in the iOS Simulator the window-shaped sun patch on the worktop is missing. The same scene with `BasicShadowMap` shows it, so the `PCFShadowMap` shadow lookup is the suspect. Whether a real iPhone does the same is unknown.
 - A device whose primary pointer is coarse gets the low quality tier: pixel ratio capped at 1.5 (instead of 2), 130 dust motes (instead of 260) and a sun shadow map that is only redrawn when the sun moves (instead of every frame).
 - With `prefers-reduced-motion` there is no intro zoom (the page opens on the default view), the change between morning and evening is instant, and the loader and switch transitions are off. Steam, rays and dust keep moving.
@@ -123,7 +123,7 @@ npm run preview    # serve the build at /tea-nook/
 npm run typecheck && npm run lint && npm test
 ```
 
-Node 22 or newer (Vite 8 needs 20.19+ or 22.12+).
+Node 22.13 or newer, or 24 (the strictest of the Vite, Vitest and ESLint requirements).
 
 ## Stack
 
@@ -146,7 +146,7 @@ three, @react-three/fiber, @react-three/drei, React 19, TypeScript (strict), Vit
 
 ## Not verified
 
-Real phones and tablets, desktop Safari and Firefox, the frame rate on real displays with the final build, a throttled CPU and a slow network.
+Real phones and tablets, desktop Safari and Firefox, the frame rate on real displays with the final build, a throttled CPU and a slow network. Also the link preview on a real service, a real reduced-motion system setting, and on iOS the silent switch and a phone call interrupting the sound.
 
 ## Known console noise
 

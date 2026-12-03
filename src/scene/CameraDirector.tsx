@@ -57,7 +57,7 @@ export function CameraDirector() {
 
   useEffect(() => {
     const interrupt = () => {
-      // Under the opaque loader there is nothing to interrupt yet.
+      // Under the loader there is nothing to interrupt yet (the rig also ignores input during its fade).
       if (rig.current && useStore.getState().sceneReady) interruptIntro(rig.current)
     }
     for (const type of INTERRUPTS) window.addEventListener(type, interrupt, LISTENER)

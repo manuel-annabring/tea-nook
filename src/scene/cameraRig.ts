@@ -109,24 +109,33 @@ export function showEndPose(rig: CameraRig): void {
   placeEnd(rig)
 }
 
+/** True once the loader fade is over (`CAMERA.intro.delay`): from then on the scene is visible and takes input. */
+function uncovered(rig: CameraRig): boolean {
+  return rig.elapsed >= CAMERA.intro.delay
+}
+
 /**
- * Per frame. While the intro waits for the scene the orbit controls are off (a drag on the invisible canvas under the
- * loader would leave damped motion behind); from `ready` on they are on and the rig moves the camera until the zoom ends.
+ * Per frame. While the loader covers the scene (not ready, or still fading out) the orbit controls are off (a drag on
+ * the hidden canvas would leave damped motion behind); after that they are on and the rig moves the camera until the
+ * zoom ends.
  */
 export function tickCameraRig(rig: CameraRig, delta: number, ready: boolean): void {
   if (!introRunning(rig)) return
-  rig.controls.enabled = ready
+  if (ready) rig.elapsed += Math.min(delta, CAMERA.intro.maxDelta)
+  rig.controls.enabled = ready && uncovered(rig)
   if (!ready) return
-  rig.elapsed += Math.min(delta, CAMERA.intro.maxDelta)
   const progress = currentProgress(rig)
   if (progress <= 0) return
   placeIntro(rig, easeInOutCubic(progress))
   rig.phase = progress >= 1 ? 'done' : 'running'
 }
 
-/** User input: the intro ends and the camera (and its orbit target) stays exactly where it is. */
+/**
+ * User input: the intro ends and the camera (and its orbit target) stays exactly where it is. Ignored while the loader
+ * still covers the scene, so an early tap cannot leave the visitor in the room view before the zoom was ever seen.
+ */
 export function interruptIntro(rig: CameraRig): void {
-  if (!introRunning(rig)) return
+  if (!introRunning(rig) || !uncovered(rig)) return
   rig.phase = 'interrupted'
   rig.controls.enabled = true
 }
