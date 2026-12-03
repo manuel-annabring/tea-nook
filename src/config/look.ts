@@ -50,11 +50,14 @@ export type Vec3 = readonly [number, number, number]
 /** Canvas and page background, behind the diorama, in the morning (the evening one is in `LIGHT_PRESETS`). */
 export const BACKGROUND_COLOR = '#E9DFCB'
 
+/** How long the loader overlay fades out (ms; `src/index.css` uses the same time). The camera intro starts after it. */
+export const LOADER_FADE_MS = 600
+
 /**
  * HTML overlay look (system font stack, no web fonts) in the morning. The values live in `src/index.css` as CSS variables;
  * this object (and `LIGHT_PRESETS.evening` for the evening) is the reference that `src/ui/ui.test.ts` compares them with.
- * Text colour is a dark warm brown; the hint, tea name and time toggle sit on a translucent cream pill because the floor
- * edge behind them is dark. `src/ui/ui.test.ts` checks the contrast.
+ * Text colour is a dark warm brown; the title, hint, tea name and switches sit on a translucent cream pill because the
+ * scene behind them can be anything. `src/ui/ui.test.ts` checks the contrast.
  */
 export const UI = {
   fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
@@ -275,13 +278,30 @@ export const DUST = {
   wobbleRate: [0.03, 0.09],
 } as const
 
-/** Camera pose as spherical offsets from the `Orbit_Target` marker (angles in degrees, distance in meters). */
+/** Camera pose as spherical offsets from a target (angles in degrees, distance in meters). */
 export interface CameraPose {
   /** Horizontal angle around the target: 0 is straight in front (+Z), positive is towards the right (+X). */
   azimuth: number
   /** Angle from straight up: 0 is looking down from above, 90 is level with the target. */
   polar: number
   distance: number
+}
+
+/** One column of the camera table (slice 5.0, D-184): everything about the camera that depends on the screen format. */
+export interface CameraFormat {
+  /** The default view, where the intro ends. */
+  end: CameraPose
+  /** The default orbit target is `mix(Orbit_Target, Steam_Tea, focus)` plus `lift` meters upwards (both markers). */
+  focus: number
+  lift: number
+  /** Where the intro starts: the whole room, around the `Orbit_Target` marker itself. */
+  introStart: CameraPose
+  /** Seconds at the start pose, then seconds of the zoom to the end pose (cubic ease-in-out). */
+  hold: number
+  zoom: number
+  /** Orbit distance limits (meters). `distanceMax` must reach `introStart.distance`. */
+  distanceMin: number
+  distanceMax: number
 }
 
 /**
@@ -336,33 +356,62 @@ export const CAMERA = {
   near: 0.01,
   far: 20,
   /**
-   * Pose presets, relative to the `Orbit_Target` marker (never a hard-coded position). `hero` is the default view;
-   * the others are for reproducible screenshots (`?cam=<name>` in dev). `side` and `top` lie outside `limits` on
-   * purpose: they are dev-only views, and the dev hook lifts the orbit limits when a preset needs it.
+   * The two screen formats (poses and intro values confirmed by Manuel in slice 5.0, D-184). Up to
+   * `blendAspect.portrait` (width / height) the portrait column applies, from `blendAspect.landscape` on the landscape
+   * column; in between every number is blended linearly (`framingInto` in `src/lib/cameraFraming.ts`). The distance
+   * limits are not in the 5.0 table (D-190): the closest distance is the end distance, the farthest reaches the intro
+   * start (landscape keeps the earlier 3.2).
+   */
+  formats: {
+    portrait: {
+      end: { azimuth: 18, polar: 70, distance: 1.7 },
+      focus: 0.8,
+      lift: 0.04,
+      introStart: { azimuth: 35, polar: 65, distance: 4.6 },
+      hold: 0,
+      zoom: 1.6,
+      distanceMin: 1.7,
+      distanceMax: 4.6,
+    },
+    landscape: {
+      end: { azimuth: 22, polar: 70, distance: 1.35 },
+      focus: 0.7,
+      lift: 0.04,
+      introStart: { azimuth: 35, polar: 65, distance: 3 },
+      hold: 0,
+      zoom: 1.6,
+      distanceMin: 1.35,
+      distanceMax: 3.2,
+    },
+  },
+  blendAspect: { portrait: 0.6, landscape: 1.4 },
+  /**
+   * The intro clock starts when the loader has faded out: `delay` seconds after the scene is ready. `maxDelta` caps the
+   * time step, so a long frame or a hidden tab cannot make the camera jump through the zoom.
+   */
+  intro: { delay: LOADER_FADE_MS / 1000, maxDelta: 0.1 },
+  /**
+   * Orbit angle limits (degrees), the same in both formats; panning is off. Slice 2.5: the azimuth starts at 0
+   * (straight on) because from the left of that the window wall stands in front of the cabinet, mug and kettle (it is
+   * the cut-away corner's outside). The distance limits are per format (`formats`).
+   */
+  limits: { azimuthMin: 0, azimuthMax: 40, polarMin: 55, polarMax: 80 },
+  /**
+   * Dev-only views for reproducible screenshots (`?cam=<name>`), relative to the `Orbit_Target` marker (the whole
+   * room). `?cam=hero` is not listed: it is the default view of the current format (`formats.*.end`). `side` and `top`
+   * lie outside the limits on purpose; the dev hook lifts the orbit limits when a pose needs it.
    */
   presets: {
-    hero: { azimuth: 25, polar: 68, distance: 2.3 },
     front: { azimuth: 0, polar: 75, distance: 2.6 },
     side: { azimuth: 90, polar: 75, distance: 2.6 },
     top: { azimuth: 0, polar: 5, distance: 2.6 },
   },
-  /**
-   * Orbit limits, applied to the controls (panning is off). Angles in degrees. Slice 2.5: the azimuth starts at 0
-   * (straight on) because from the left of that the window wall stands in front of the cabinet, mug and kettle (it is
-   * the cut-away corner's outside). The distance minimum keeps the kettle steam column inside a 1280 x 720 view in
-   * the steepest pose; the maximum keeps the diorama from shrinking to a postage stamp.
-   */
-  limits: {
-    azimuthMin: 0,
-    azimuthMax: 40,
-    polarMin: 55,
-    polarMax: 80,
-    distanceMin: 1.9,
-    distanceMax: 3.2,
-  },
-} as const satisfies { presets: Record<string, CameraPose> } & Record<string, unknown>
+} as const satisfies {
+  formats: Record<'portrait' | 'landscape', CameraFormat>
+  presets: Record<string, CameraPose>
+} & Record<string, unknown>
 
-export type CameraPresetName = keyof typeof CAMERA.presets
+export type CameraPresetName = 'hero' | keyof typeof CAMERA.presets
 
 /**
  * Tea selection (slice 3.1). `bagLift` is how far the active tea bag stands above the others (meters, relative to its

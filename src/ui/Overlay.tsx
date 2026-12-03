@@ -1,10 +1,8 @@
 import { useProgress } from '@react-three/drei'
 import { useEffect, useState } from 'react'
 import { connectAmbientAudio } from '../audio/ambientAudio.ts'
-import { TEAS } from '../config/look.ts'
+import { LOADER_FADE_MS, TEAS } from '../config/look.ts'
 import { useStore } from '../store/useStore.ts'
-
-const FADE_MS = 600
 
 function Loader() {
   const ready = useStore((s) => s.sceneReady)
@@ -12,7 +10,7 @@ function Loader() {
   const [gone, setGone] = useState(false)
   useEffect(() => {
     if (!ready) return
-    const id = window.setTimeout(() => setGone(true), FADE_MS)
+    const id = window.setTimeout(() => setGone(true), LOADER_FADE_MS)
     return () => window.clearTimeout(id)
   }, [ready])
   if (gone) return null

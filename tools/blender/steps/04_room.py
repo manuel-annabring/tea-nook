@@ -1559,21 +1559,25 @@ def check_lamp(bm):
 
 
 def look_camera():
-    """Camera field of view, orbit polar angles and distances, read from src/config/look.ts (never hand-copied)."""
+    """Camera field of view, orbit polar angles and distances and the focus of the default orbit target in the landscape format, read from
+    src/config/look.ts (never hand-copied). Returns (fov, (polar min, default, max), (distance min, default, max), focus, lift)."""
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
     text = open(os.path.join(root, "src", "config", "look.ts")).read()
     block = re.search(r"export const CAMERA = \{\n(.*?)^\}", text, re.S | re.M)
     assert block, "CAMERA not found in look.ts"
     body = block.group(1)
+    landscape = re.search(r"^    landscape: \{\n(.*?)^    \},", body, re.S | re.M)
+    assert landscape, "CAMERA.formats.landscape not found in look.ts"
+    land = landscape.group(1)
 
     def number(key, src=body):
         m = re.search(r"\b" + key + r": (-?[0-9.]+)", src)
         assert m, f"{key} not found in CAMERA"
         return float(m.group(1))
 
-    hero = re.search(r"hero: \{([^}]*)\}", body).group(1)
-    return (number("fov"), (number("polarMin"), number("polar", hero), number("polarMax")),
-            (number("distanceMin"), number("distance", hero), number("distanceMax")))
+    end = re.search(r"end: \{([^}]*)\}", land).group(1)
+    return (number("fov"), (number("polarMin"), number("polar", end), number("polarMax")),
+            (number("distanceMin", land), number("distance", end), number("distanceMax", land)), number("focus", land), number("lift", land))
 
 
 def convex_hull(points):
@@ -1607,13 +1611,15 @@ def check_lamp_screen(bm):
     ORBIT_TARGET). A steam column is taken as its envelope: at every height a horizontal disc of radius = steam radius * steamWidth(h)
     around the marker axis, which contains the camera-facing plane at any twist (room-air wind drift and pointer push are not included;
     the `spare` column says how far the steam may drift sideways before it would reach the shade). Fails when the shade overlaps."""
-    fov, polars, distances = look_camera()
+    fov, polars, distances, focus, lift = look_camera()
     width, height = 1280, 720
     focal = (height / 2) / math.tan(math.radians(fov) / 2)
-    target = Vector(ORBIT_TARGET)
     bm.verts.ensure_lookup_table()
     parts = {n: [bm.verts[k].co.copy() for k in range(*Parts.ranges[n])] for n in Parts.ranges if n.startswith("lamp_")}
     cols = steam_columns()
+    # The default orbit target of the landscape format: mix(Orbit_Target, Steam_Tea, focus) plus lift upwards (src/lib/cameraFraming.ts).
+    tea_base = next(Vector((cx, cy, cz)) for name, cx, cy, cz, *_ in cols if name == "tea")
+    target = Vector(ORBIT_TARGET).lerp(tea_base, focus) + Vector((0, 0, lift))
 
     def gaps(azimuth, polar, distance, wind=0.0):
         a, p = math.radians(azimuth), math.radians(polar)

@@ -12,6 +12,8 @@ import { getRoomAoIntensity, setRoomAoIntensity } from '../nook/roomAo.ts'
 import { ambientDebug } from '../audio/ambientAudio.ts'
 import type { AmbientDebug } from '../audio/ambientPlayer.ts'
 import { useStore } from '../store/useStore.ts'
+import { cameraLive } from '../scene/cameraLive.ts'
+import { applyFormatLimits, currentProgress, endTargetInto, liftLimits, showEndPose, type CameraRig, type IntroPhase } from '../scene/cameraRig.ts'
 import { frameCamera } from '../scene/framing.ts'
 import { sunAnglesFromPosition } from '../lib/sunAngles.ts'
 import { patchTimeValues, type TimeOfDay, type TimePatch } from '../lib/timeOfDay.ts'
@@ -79,8 +81,25 @@ interface NookHooks {
     toneMapping: number
     shadowMapEnabled: boolean
   }
-  /** Moves the camera to a pose around the `Orbit_Target` marker (azimuth and polar in degrees, distance in meters), like a preset. */
-  setCamera: (pose: CameraPose) => void
+  /**
+   * Moves the camera to a pose (azimuth and polar in degrees, distance in meters) around the default orbit target of the
+   * current screen format, or around the `Orbit_Target` marker with `'room'`. Ends a running intro; a pose outside the
+   * orbit limits lifts them until the next drag or wheel input.
+   */
+  setCamera: (pose: CameraPose, around?: 'default' | 'room') => void
+  /**
+   * The camera rig of slice 5.2: intro phase, intro clock (s since the scene was ready), linear zoom progress, the
+   * canvas aspect, the framing blended for it, the default orbit target and the live distance limits.
+   */
+  intro: () => {
+    phase: IntroPhase
+    elapsed: number
+    progress: number
+    aspect: number
+    framing: CameraRig['framing']
+    endTarget: [number, number, number]
+    limits: { distanceMin: number; distanceMax: number; enabled: boolean }
+  } | null
   /**
    * Changes values of the active time-of-day preset without the panel (same code path as the Leva Light folder:
    * `patchTimeValues`) and applies them at once, shadow refit included. Unspecified values keep their current setting.
@@ -196,53 +215,49 @@ const raycaster = new Raycaster()
 const spherical = new Spherical()
 
 function isPreset(name: string | null): name is CameraPresetName {
-  return name !== null && name in CAMERA.presets
+  return name === 'hero' || (name !== null && name in CAMERA.presets)
 }
 
 const limitRestorers = new WeakSet<object>()
 
 /**
- * `?cam=side|top` lifts the orbit limits so the dev pose is not clamped. They must not stay lifted: on the first real
- * drag or wheel input (the controls' `start` event) the limits from `CAMERA.limits` come back (phase 3 review, S2).
+ * A dev pose outside the orbit limits lifts them so it is not clamped. They must not stay lifted: on the first real
+ * drag or wheel input (the controls' `start` event) the limits of the current format come back (phase 3 review, S2).
  */
-function restoreLimitsOnNextDrag(controls: NonNullable<Rig['controls']>) {
+function restoreLimitsOnNextDrag(rig: CameraRig) {
+  const { controls } = rig
   if (limitRestorers.has(controls)) return
   limitRestorers.add(controls)
   const restore = () => {
     controls.removeEventListener('start', restore)
     limitRestorers.delete(controls)
-    const { limits } = CAMERA
-    controls.minAzimuthAngle = (limits.azimuthMin * Math.PI) / 180
-    controls.maxAzimuthAngle = (limits.azimuthMax * Math.PI) / 180
-    controls.minPolarAngle = (limits.polarMin * Math.PI) / 180
-    controls.maxPolarAngle = (limits.polarMax * Math.PI) / 180
-    controls.minDistance = limits.distanceMin
-    controls.maxDistance = limits.distanceMax
+    applyFormatLimits(rig)
   }
   controls.addEventListener('start', restore)
 }
 
-function applyPose(rig: Rig, pose: CameraPose) {
-  const marker = rig.scene.getObjectByName('Orbit_Target')
-  if (!marker) throw new Error('Orbit_Target is missing from the model')
+function applyPose(pose: CameraPose, around: 'default' | 'room') {
+  const rig = cameraLive.rig
+  if (!rig) return
   const { limits } = CAMERA
+  const { distanceMin, distanceMax } = rig.framing
   // `side` and `top` are dev-only views outside the orbit limits: lift the limits for them so the controls do not clamp the pose.
   const outside =
     pose.azimuth < limits.azimuthMin || pose.azimuth > limits.azimuthMax ||
     pose.polar < limits.polarMin || pose.polar > limits.polarMax ||
-    pose.distance < limits.distanceMin || pose.distance > limits.distanceMax
-  if (rig.controls) {
-    if (outside) {
-      rig.controls.minAzimuthAngle = -Infinity
-      rig.controls.maxAzimuthAngle = Infinity
-      rig.controls.minPolarAngle = 0
-      rig.controls.maxPolarAngle = Math.PI
-      rig.controls.minDistance = 0
-      rig.controls.maxDistance = Infinity
-      restoreLimitsOnNextDrag(rig.controls)
-    }
-    frameCamera(rig.camera, rig.controls, marker, pose)
-  }
+    pose.distance < distanceMin - 1e-6 || pose.distance > distanceMax + 1e-6
+  rig.phase = 'skipped'
+  rig.controls.enabled = true
+  if (outside) {
+    liftLimits(rig)
+    restoreLimitsOnNextDrag(rig)
+  } else applyFormatLimits(rig)
+  frameCamera(rig.camera, rig.controls, around === 'room' ? rig.room : endTargetInto(rig, vec), pose)
+}
+
+function applyPreset(name: CameraPresetName) {
+  if (name !== 'hero') applyPose(CAMERA.presets[name], 'room')
+  else if (cameraLive.rig) showEndPose(cameraLive.rig)
 }
 
 function casterExtent(scene: Scene, camera: Camera): number {
@@ -273,8 +288,24 @@ function createHooks(rigRef: { current: Rig }): NookHooks {
     audio: ambientDebug,
     step(frames = 1, dt = 1 / 60) {
       const state = rigRef.current.get()
+      cameraLive.stepping = true
       for (let i = 0; i < frames; i += 1) {
         for (const sub of state.internal.subscribers) sub.ref.current(state, dt)
+      }
+      cameraLive.stepping = false
+    },
+    intro() {
+      const rig = cameraLive.rig
+      if (!rig) return null
+      const target = endTargetInto(rig, vec)
+      return {
+        phase: rig.phase,
+        elapsed: rig.elapsed,
+        progress: currentProgress(rig),
+        aspect: rig.aspect,
+        framing: structuredClone(rig.framing),
+        endTarget: [target.x, target.y, target.z],
+        limits: { distanceMin: rig.controls.minDistance, distanceMax: rig.controls.maxDistance, enabled: rig.controls.enabled },
       }
     },
     getCamera() {
@@ -444,8 +475,8 @@ function createHooks(rigRef: { current: Rig }): NookHooks {
       })
       return { sun, frontFill, fill, lamp, toneMapping: gl.toneMapping, shadowMapEnabled: gl.shadowMap.enabled }
     },
-    setCamera(pose) {
-      applyPose(rigRef.current, pose)
+    setCamera(pose, around = 'default') {
+      applyPose(pose, around)
     },
     setLights(patch) {
       patchTimeValues(timePresets[useStore.getState().timeOfDay], { ...patch, sunAltitude: patch.sunElevation ?? patch.sunAltitude })
@@ -664,10 +695,10 @@ export default function DevHooks() {
 
   useFrame(() => {
     const rig = rigRef.current
-    // Wait for the model: the preset is relative to the Orbit_Target marker, and `Nook` frames the default pose on mount.
-    if (!presetDone.current && rig.controls && rig.scene.getObjectByName('Orbit_Target')) {
+    // Wait for the model and the camera rig (`CameraDirector` frames the default pose once both are there).
+    if (!presetDone.current && rig.controls && cameraLive.rig) {
       const name = new URLSearchParams(window.location.search).get('cam')
-      if (isPreset(name)) applyPose(rig, CAMERA.presets[name])
+      if (isPreset(name)) applyPreset(name)
       presetDone.current = true
     }
     // Ready = camera preset applied, the model mounted, and one full frame rendered since.

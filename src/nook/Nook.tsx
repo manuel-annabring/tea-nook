@@ -1,13 +1,11 @@
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
 import { TextureLoader, type Group, type Object3D } from 'three'
-import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { AO, CAMERA } from '../config/look.ts'
+import { AO } from '../config/look.ts'
 import type { BeamWindow } from '../lib/beam.ts'
 import { TeaBagHits } from '../input/TeaInput.tsx'
 import { useTeaHoverCursor } from '../input/useHoverCursor.ts'
 import { useMugHandlers } from '../input/useMugHandlers.ts'
-import { frameCamera } from '../scene/framing.ts'
 import { timeLive } from '../scene/timeOfDayLive.ts'
 import { assertContract } from './contract.ts'
 import { Model } from './NookModel.generated.tsx'
@@ -26,7 +24,7 @@ import { applyNookTime, createNookTimeRig, resetNookTimeRig, type NookTimeRig } 
 
 /**
  * The diorama: the generated model plus behaviour. On mount it checks the model contract (dev only, throws with the
- * missing names), applies the palette and the baked AO texture, frames the camera on the `Orbit_Target` marker once the controls exist, and
+ * missing names), applies the palette and the baked AO texture, and
  * attaches the two steams to the `Steam_Tea` and `Steam_Kettle` markers, adds the light rays of the window and the dust motes, and handles the tea selection (click on the mug
  * or a bag; the lifted bag and the tea surface colour follow the store's `teaIndex`). The sky card, the glow of the
  * lamp shade and a little self-light on the tea colours follow the time of day (`timeLive`).
@@ -37,10 +35,7 @@ export function Nook() {
   const kettleMarker = useRef<Object3D>(null)
   const beamWindow = useRef<BeamWindow>(null)
   const dustBox = useRef<DustBox>(null)
-  const camera = useThree((s) => s.camera)
   const scene = useThree((s) => s.scene)
-  const controls = useThree((s) => s.controls) as OrbitControls | null
-  const framed = useRef(false)
   const teaRig = useRef<TeaRig | null>(null)
   const timeRig = useRef<NookTimeRig | null>(null)
   const mugHandlers = useMugHandlers()
@@ -105,14 +100,6 @@ export function Nook() {
       aoTexture.dispose()
     }
   }, [aoTexture])
-
-  useLayoutEffect(() => {
-    if (framed.current || !controls || !root.current) return
-    const marker = root.current.getObjectByName('Orbit_Target')
-    if (!marker) throw new Error('Orbit_Target is missing from the model (SPEC.md section 5)')
-    frameCamera(camera, controls, marker, CAMERA.presets.hero)
-    framed.current = true
-  }, [camera, controls])
 
   return (
     <>

@@ -62,14 +62,20 @@ body {
   pointer-events: auto;
 }
 
+/* The title sits on the same pill as the hint, so it reads over any part of the scene. As high as the first switch. */
 .title {
   position: absolute;
-  top: 24px;
-  left: 28px;
+  top: 18px;
+  left: 24px;
   margin: 0;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: var(--ui-pill);
   font-size: 22px;
   font-weight: 600;
+  line-height: 26px;
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .pill {

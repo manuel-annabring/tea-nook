@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import css from '../index.css?raw'
-import { LIGHT_PRESETS, TIME_OF_DAY, UI } from '../config/look.ts'
+import { LIGHT_PRESETS, LOADER_FADE_MS, TIME_OF_DAY, UI } from '../config/look.ts'
 import { stepTimeBlend, textBlend } from '../lib/timeOfDay.ts'
 
 function lum(hex: string): number {
@@ -48,6 +48,17 @@ describe('overlay look', () => {
         expect(contrast(preset.uiText, over(preset.uiPill, behind))).toBeGreaterThanOrEqual(4.5)
       }
     }
+  })
+
+  it('puts the title and the hint on the pill, so they read over any part of the scene', () => {
+    const rule = (selector: string) => new RegExp(`^\\.${selector} \\{([^}]*)\\}`, 'm').exec(css)?.[1] ?? ''
+    expect(rule('title')).toContain('background: var(--ui-pill);')
+    expect(rule('pill')).toContain('background: var(--ui-pill);')
+    // The contrast of the text on that pill over black and over white is checked above, for both times of day.
+  })
+
+  it('fades the loader out in the time the app waits for before the intro', () => {
+    expect(/^\.loader \{[^}]*transition: opacity ([0-9.]+)s/m.exec(css)?.[1]).toBe(String(LOADER_FADE_MS / 1000))
   })
 
   it('is hard to read only briefly while the page changes', () => {
