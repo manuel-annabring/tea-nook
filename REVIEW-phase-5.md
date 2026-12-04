@@ -4,6 +4,10 @@
 
 **Verdict: ready for your review, no blockers. Check the sun patch on a real iPhone before releasing.** The reviewer found one should-fix item (a tap during the loader fade ended the intro before it was seen) and two wrong README sentences; all are fixed (D-214). Nothing is merged into `main` and nothing is deployed.
 
+## Release (2026-12-04)
+
+Manuel sees the window sun patch on a real iPhone (it is missing only in the iOS Simulator) and told Claude to merge into `main`. D-205 is accepted. The sections below describe the state before the release.
+
 ## 1. Try this
 
 Production build on this branch, reachable from your phone in the same network:
